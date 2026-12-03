@@ -20,6 +20,7 @@ const { id, index, title, note, drift = -0.06 } = Astro.props;
   <div class="shell section-grid">
     <header class="section-head">
       <div data-parallax={drift}>
+        <span class="section-num" aria-hidden="true">{index.split(' ')[0]}</span>
         <p class="section-index">{index}</p>
         <h2 class="section-title" data-reveal>{title}</h2>
         {note && <p class="section-note" data-reveal style="--reveal-delay:120ms">{note}</p>}

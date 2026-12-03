@@ -1065,3 +1065,265 @@ p {
 .skip-link:focus {
   top: 0;
 }
+
+/* ============================================================================
+   Section colour
+   Each section takes one hue from the journey graph (--s). Lists become
+   cards, and each card takes its own hue (--c). Everything here restyles
+   markup that already exists; no content is added.
+   ========================================================================= */
+
+#work { --s: var(--accent); }
+#now { --s: var(--hue-violet); }
+#writing { --s: var(--hue-amber); }
+#speaking { --s: var(--hue-blue); }
+#mentoring { --s: var(--hue-pink); }
+#cv { --s: var(--hue-cyan); }
+#reading { --s: var(--hue-green); }
+
+.section {
+  overflow: clip;
+}
+
+/* A soft glow in the section's colour, behind the pinned title. */
+.section::before {
+  content: '';
+  position: absolute;
+  inset: 0 auto auto -10rem;
+  width: 44rem;
+  height: 44rem;
+  background: radial-gradient(closest-side, color-mix(in oklab, var(--s, var(--accent)) 16%, transparent), transparent);
+  pointer-events: none;
+}
+
+.section > .shell {
+  position: relative;
+}
+
+.section-num {
+  display: block;
+  font-family: var(--font-display);
+  font-style: italic;
+  font-size: clamp(4.5rem, 9vw, 8rem);
+  line-height: 0.8;
+  margin-bottom: 1.25rem;
+  color: transparent;
+  -webkit-text-stroke: 1.5px color-mix(in oklab, var(--s, var(--accent)) 75%, transparent);
+}
+
+.section-index {
+  color: var(--s, var(--accent));
+}
+
+.section-index::after {
+  background: linear-gradient(90deg, color-mix(in oklab, var(--s, var(--accent)) 45%, transparent), transparent);
+}
+
+/* The six card hues, in the order the journey uses them. */
+.cards > :nth-child(6n + 1), .now-list > :nth-child(6n + 1), .talk:nth-of-type(6n + 1) { --c: var(--accent); }
+.cards > :nth-child(6n + 2), .now-list > :nth-child(6n + 2), .talk:nth-of-type(6n + 2) { --c: var(--hue-amber); }
+.cards > :nth-child(6n + 3), .now-list > :nth-child(6n + 3), .talk:nth-of-type(6n + 3) { --c: var(--hue-blue); }
+.cards > :nth-child(6n + 4), .now-list > :nth-child(6n + 4), .talk:nth-of-type(6n + 4) { --c: var(--hue-violet); }
+.cards > :nth-child(6n + 5), .now-list > :nth-child(6n + 5), .talk:nth-of-type(6n + 5) { --c: var(--hue-cyan); }
+.cards > :nth-child(6n + 6), .now-list > :nth-child(6n + 6), .talk:nth-of-type(6n + 6) { --c: var(--hue-pink); }
+
+.card,
+.now-item,
+.talk {
+  background:
+    radial-gradient(60% 90% at 0% 0%, color-mix(in oklab, var(--c) 13%, transparent), transparent 70%),
+    var(--bg-raised);
+  border: 1px solid var(--hairline);
+  border-radius: 14px;
+  transition:
+    border-color 0.4s var(--ease-out),
+    translate 0.4s var(--ease-out),
+    box-shadow 0.4s var(--ease-out);
+}
+
+.card:hover,
+.now-item:hover,
+.talk:hover {
+  border-color: color-mix(in oklab, var(--c) 70%, transparent);
+  translate: 0 -4px;
+  box-shadow: 0 18px 40px -24px var(--c);
+}
+
+/* Projects */
+.cards {
+  gap: clamp(1rem, 2vw, 1.6rem);
+}
+
+.card,
+.cards .card:last-child {
+  padding: clamp(1.4rem, 3vw, 2.2rem);
+  border: 1px solid var(--hairline);
+  border-top: 3px solid var(--c);
+  overflow: hidden;
+}
+
+.card::before {
+  background: radial-gradient(22rem circle at var(--mx, 50%) var(--my, 0%), color-mix(in oklab, var(--c) 18%, transparent), transparent 65%);
+}
+
+.card:hover {
+  color: inherit;
+}
+
+.card:hover .card-title {
+  color: var(--c);
+}
+
+.card-title a {
+  background-image: linear-gradient(var(--c), var(--c));
+}
+
+.card .card-link {
+  padding: 0.3rem 0.7rem;
+  border-radius: 999px;
+  border: 1px solid color-mix(in oklab, var(--c) 45%, transparent);
+  color: color-mix(in oklab, var(--c) 75%, var(--fg));
+}
+
+.card .card-link:hover {
+  background: var(--c);
+  color: var(--on-accent);
+}
+
+.card-meta span:first-child {
+  color: var(--c);
+}
+
+/* Now */
+.now-list {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr));
+  gap: clamp(0.9rem, 2vw, 1.4rem);
+}
+
+.now-item {
+  flex-direction: column;
+  gap: 0.9rem;
+  padding: 1.3rem 1.4rem 1.5rem;
+  border-bottom: 1px solid var(--hairline);
+}
+
+.now-tag {
+  min-width: 0;
+  padding: 0.25rem 0.65rem;
+  border-radius: 999px;
+  background: color-mix(in oklab, var(--c) 18%, transparent);
+  border: 1px solid color-mix(in oklab, var(--c) 45%, transparent);
+  color: color-mix(in oklab, var(--c) 78%, var(--fg));
+  font-size: 0.68rem;
+}
+
+.now-text {
+  font-size: var(--step-0);
+  line-height: 1.5;
+}
+
+/* The first item leads; a last item left alone on its row fills the row. */
+.now-item:first-child,
+.now-item:last-child:nth-child(even) {
+  grid-column: 1 / -1;
+}
+
+.now-item:first-child .now-text {
+  font-family: var(--font-display);
+  font-size: var(--step-2);
+  line-height: 1.2;
+  max-width: 34ch;
+}
+
+/* Talks */
+.talk {
+  padding: clamp(1.3rem, 3vw, 2rem);
+  border-bottom: 1px solid var(--hairline);
+  border-left: 3px solid var(--c);
+  margin-top: 1.25rem;
+}
+
+/* Lets the text column shrink inside the card instead of pushing past it. */
+.talk > * {
+  min-width: 0;
+}
+
+.talk-event {
+  color: color-mix(in oklab, var(--c) 78%, var(--fg));
+}
+
+.talk:hover .talk-title {
+  color: var(--c);
+}
+
+/* Mentoring: the one sentence, set as a statement. */
+#mentoring .lede {
+  max-width: none;
+  padding: clamp(1.5rem, 4vw, 2.75rem);
+  border-radius: 14px;
+  border: 1px solid var(--hairline);
+  border-left: 3px solid var(--hue-pink);
+  background:
+    radial-gradient(70% 120% at 100% 0%, color-mix(in oklab, var(--hue-violet) 16%, transparent), transparent 70%),
+    radial-gradient(60% 100% at 0% 100%, color-mix(in oklab, var(--hue-pink) 14%, transparent), transparent 70%),
+    var(--bg-raised);
+  font-family: var(--font-display);
+  font-size: var(--step-2);
+  line-height: 1.25;
+  color: var(--fg);
+  text-wrap: balance;
+}
+
+/* CV: each discipline keeps the colour its line has in the journey. */
+#cv [data-track='ai'], #cv [data-filter-track='ai'] { --t: var(--hue-violet); }
+#cv [data-track='ml'], #cv [data-filter-track='ml'] { --t: var(--hue-cyan); }
+#cv [data-track='ios'], #cv [data-filter-track='ios'] { --t: var(--accent); }
+
+#cv .track {
+  padding: 1.1rem 1.2rem 1.3rem;
+  border-radius: 14px;
+  border: 1px solid var(--hairline);
+  border-left: 3px solid var(--t);
+  background:
+    radial-gradient(50% 80% at 0% 0%, color-mix(in oklab, var(--t) 11%, transparent), transparent 70%),
+    var(--bg-raised);
+}
+
+#cv .track-label {
+  color: var(--t);
+}
+
+#cv .track .highlight::before {
+  background: var(--t);
+}
+
+#cv .chip[data-filter-track] {
+  border-color: color-mix(in oklab, var(--t) 45%, transparent);
+  color: color-mix(in oklab, var(--t) 75%, var(--fg));
+}
+
+#cv .chip[data-filter-track].is-on {
+  background: color-mix(in oklab, var(--t) 20%, transparent);
+  border-color: var(--t);
+}
+
+/* Footer */
+.footer {
+  position: relative;
+  overflow: clip;
+  background:
+    radial-gradient(40rem 26rem at 85% 10%, color-mix(in oklab, var(--hue-violet) 22%, transparent), transparent 70%),
+    radial-gradient(34rem 24rem at 60% 110%, color-mix(in oklab, var(--accent) 20%, transparent), transparent 70%),
+    radial-gradient(30rem 20rem at 100% 100%, color-mix(in oklab, var(--hue-cyan) 14%, transparent), transparent 70%),
+    var(--bg-sunken);
+}
+
+.footer-link {
+  padding: 0.45rem 0.9rem;
+  border-radius: 999px;
+  border: 1px solid var(--hairline-strong);
+}
+
+.footer-link:hover {
+  border-color: var(--accent);
+}
