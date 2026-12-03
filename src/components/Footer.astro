@@ -21,6 +21,8 @@ const synced = github.fetchedAt ? new Date(github.fetchedAt) : null;
 
 <footer class="footer" id="contact">
   <div class="shell">
+    <div class="footer-top">
+    <div>
     <p class="footer-cta" data-reveal>
       Let's build<br /><em>something</em>.
     </p>
@@ -40,6 +42,13 @@ const synced = github.fetchedAt ? new Date(github.fetchedAt) : null;
         </a>
       ))}
     </div>
+    </div>
+
+    <figure class="snap" data-reveal>
+      <img src="/personal/beach.webp" width="640" height="480" alt="Tarsha crouching on a sandy beach next to a small grey dog, with the sea behind them." loading="lazy" decoding="async" />
+      <figcaption>Thanks for following the journey this far.</figcaption>
+    </figure>
+    </div>
 
     <div class="footer-fine">
       <span>© {new Date().getFullYear()} {site.name}</span>
@@ -52,6 +61,52 @@ const synced = github.fetchedAt ? new Date(github.fetchedAt) : null;
 </footer>
 
 <style>
+  .footer-top {
+    display: grid;
+    gap: clamp(2.5rem, 6vw, 5rem);
+    align-items: center;
+  }
+
+  @media (min-width: 56rem) {
+    .footer-top {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 26rem);
+    }
+  }
+
+  /* A photo on a paper mount, which stays paper-white in both themes. */
+  .snap {
+    margin: 0;
+    padding: 0.8rem 0.8rem 0;
+    background: #fbfaf6;
+    border-radius: 6px;
+    rotate: 2.5deg;
+    box-shadow: 0 30px 60px -30px rgb(0 0 0 / 0.7);
+    transition: rotate 0.6s var(--ease-out), translate 0.6s var(--ease-out);
+    max-width: 26rem;
+  }
+
+  .snap:hover {
+    rotate: 0deg;
+    translate: 0 -6px;
+  }
+
+  .snap img {
+    display: block;
+    width: 100%;
+    height: auto;
+    border-radius: 3px;
+  }
+
+  .snap figcaption {
+    padding: 0.9rem 0.3rem 1rem;
+    font-family: var(--font-display);
+    font-style: italic;
+    font-size: var(--step-1);
+    line-height: 1.2;
+    color: #2a2d42;
+    text-align: center;
+  }
+
   .footer-cta em {
     font-style: italic;
     color: var(--accent);
