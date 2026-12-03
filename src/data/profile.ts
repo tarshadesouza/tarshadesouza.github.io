@@ -168,10 +168,10 @@ export const journey: {
   {
     art: 'freelance',
     mark: 'start',
-    when: 'Before 2017',
+    when: 'The start',
     where: 'Independent',
     title: 'Freelance and indie development',
-    text: 'Freelance projects and indie apps, before the banking work.',
+    text: 'Freelance projects and indie apps.',
   },
   {
     art: 'assistant',

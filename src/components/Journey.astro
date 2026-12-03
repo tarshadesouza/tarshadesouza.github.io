@@ -96,10 +96,11 @@ const lines = [
   { d: `M3220 ${MAIN}${fork(3220, MAIN, AI)}H3700`, draw: [5.62, 6], hue: VIOLET },
   { d: `M3700 ${AI}H3880`, draw: [6.5, 6.62], hue: VIOLET },
   { d: `M3880 ${AI}${fork(3880, AI, ML)}H4360`, draw: [6.62, 7], hue: CYAN },
-  { d: `M3220 ${MAIN}H4540`, draw: [6.5, 7.5], hue: CORAL },
+  { d: `M3220 ${MAIN}H${NOW}`, draw: [6.5, finale + 0.15], hue: CORAL },
   { d: `M4360 ${ML}H4790`, draw: [7.45, 7.75], hue: CYAN },
-  { d: `M4540 ${MAIN}${fork(4540, MAIN, OSS)}H5020`, draw: [7.5, 8], hue: GREEN },
-  { d: `M4540 ${MAIN}H${NOW}`, draw: [finale - 0.45, finale + 0.15], hue: CORAL },
+  // Open source leaves the line at the indie dev stop and runs alongside it.
+  { d: `M400 ${MAIN}${fork(400, MAIN, OSS)}H4540`, draw: [1.5, 7.5], hue: GREEN },
+  { d: `M4540 ${OSS}H5020`, draw: [7.5, 8], hue: GREEN },
   { d: `M3880 ${AI}H${NOW}`, draw: [finale - 0.45, finale + 0.15], hue: VIOLET },
   { d: `M5020 ${OSS}H${NOW}`, draw: [finale - 0.45, finale + 0.15], hue: GREEN },
 ];
@@ -108,7 +109,7 @@ const laneLabels = [
   { x: 3260, y: MAIN + 46, text: 'ios & design systems', hue: CORAL },
   { x: 3450, y: AI - 26, text: 'ai engineering', hue: VIOLET },
   { x: 4110, y: ML - 26, text: 'ml engineering', hue: CYAN },
-  { x: 5280, y: OSS - 26, text: 'open source', hue: GREEN },
+  { x: 700, y: OSS - 26, text: 'open source', hue: GREEN },
 ];
 
 const nowArrows = [
