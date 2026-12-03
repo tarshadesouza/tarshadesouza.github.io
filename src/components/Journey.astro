@@ -8,8 +8,17 @@
  * from stop to stop, and each stop's drawing plays as it arrives. Captions
  * come from `journey` in profile.ts; src/scripts/journey.ts does the moving.
  */
-import { site, intro, social, journey, now } from '../data/profile';
-import { isTodo, inlineLinks } from '../lib/content';
+import { site, intro, social, journey as allStops, now } from '../data/profile';
+import { isTodo, inlineLinks, posts, monthYear } from '../lib/content';
+
+/** The writing stop is drawn from the Medium feed, so it needs posts. */
+const journey = allStops.filter((stop) => stop.art !== 'writing' || posts.length > 0);
+const hasWriting = journey.some((stop) => stop.art === 'writing');
+/** Writing: the three newest posts, with titles cut to fit a row. */
+const written = posts.slice(0, 3).map((post) => ({
+  ...post,
+  short: post.title.length > 40 ? `${post.title.slice(0, 39).trimEnd()}…` : post.title,
+}));
 
 /** Split the name so the surname can carry the accent italic. */
 const [first, ...rest] = site.name.split(' ');
@@ -28,7 +37,7 @@ const NOW = 6220;
 /** Each drawing is this size, and sits above its stop (or below, for `below`). */
 const BOX = { w: 440, h: 410 };
 
-type Art = (typeof journey)[number]['art'];
+type Art = (typeof allStops)[number]['art'];
 
 /** Where each stop sits on the graph, and the colour its drawing uses. */
 const place: Record<Art, { x: number; y: number; hue: string; below?: boolean; camera?: string }> = {
@@ -42,6 +51,7 @@ const place: Record<Art, { x: number; y: number; hue: string; below?: boolean; c
   pipeline: { x: 5020, y: ML, hue: 'var(--hue-cyan)' },
   /** Not a stop with a drawing: where the camera rests to show the fork. */
   branch: { x: 0, y: 0, hue: 'var(--hue-green)', camera: '600,1730,0.78' },
+  writing: { x: 3040, y: OSS, hue: 'var(--hue-amber)', below: true },
   'open-source': { x: 5680, y: OSS, hue: 'var(--hue-green)', below: true },
 };
 
@@ -63,7 +73,7 @@ const stops = journey.map((stop, i) => {
 /** The stops that have a marker and a drawing. */
 const drawn = stops.filter((stop) => !stop.camera);
 
-const stopOf = (art: Art) => stops.find((s) => s.art === art)!;
+const stopOf = (art: Art) => stops.find((s) => s.art === art) ?? stops[stops.length - 1];
 /** A stop's number in the journey, for timing what draws when. */
 const n = (art: Art) => stopOf(art).index;
 const finale = stops.length + 1;
@@ -113,7 +123,12 @@ const lines = [
   { d: `M5020 ${ML}H5450`, draw: [n('pipeline') + 0.45, n('pipeline') + 0.75], hue: CYAN },
   // Open source leaves the line at the indie dev stop and runs alongside it.
   { d: `M400 ${MAIN}${fork(400, MAIN, OSS)}`, draw: [n('branch') - 0.35, n('branch')], hue: GREEN },
-  { d: `M660 ${OSS}H5680`, draw: [n('open-source') - 0.5, n('open-source'), 1], hue: GREEN },
+  ...(hasWriting
+    ? [
+        { d: `M660 ${OSS}H3040`, draw: [n('writing') - 0.5, n('writing'), 1], hue: GREEN },
+        { d: `M3040 ${OSS}H5680`, draw: [n('open-source') - 0.5, n('open-source'), 1], hue: GREEN },
+      ]
+    : [{ d: `M660 ${OSS}H5680`, draw: [n('open-source') - 0.5, n('open-source'), 1], hue: GREEN }]),
   { d: `M4540 ${AI}H${NOW}`, draw: [finale - 0.45, finale + 0.15], hue: VIOLET },
   { d: `M5680 ${OSS}H${NOW}`, draw: [finale - 0.45, finale + 0.15], hue: GREEN },
 ];
@@ -782,6 +797,40 @@ const beatsTotal = stops.length + 2;
             ))}
           </g>
 
+          {/* Writing: the newest Medium posts, with their own pictures ── */}
+          {hasWriting && (
+            <g class="v" {...drawing('writing')}>
+              <rect class="v-card" width={BOX.w} height={BOX.h} rx="18" />
+              <text class="v-tag" x="24" y="38">writing</text>
+              <text class="v-micro" x="416" y="38" text-anchor="end">medium</text>
+              {written.map((post, i) => {
+                const x = 22 + i * 126;
+                const y = [62, 54, 64][i];
+                return (
+                  <g transform={`rotate(${[-5, 2, 5][i]} ${x + 72} ${y + 60})`}>
+                    <g class="pop" style={`--at:${(0.04 + i * 0.14).toFixed(2)}`}>
+                      <rect class="photo" x={x} y={y} width="144" height="122" rx="5" />
+                      {post.cover ? (
+                        <image class="cover" href={post.cover} x={x + 7} y={y + 7} width="130" height="82" preserveAspectRatio="xMidYMid slice" />
+                      ) : (
+                        <rect class="fill-acc" x={x + 7} y={y + 7} width="130" height="82" rx="3" />
+                      )}
+                      <text class="v-micro" x={x + 72} y={y + 109} text-anchor="middle">{monthYear(post.publishedAt)}</text>
+                    </g>
+                  </g>
+                );
+              })}
+              {written.map((post, i) => (
+                <>
+                  <text class="v-micro acc-text pop fade" x="24" y={252 + i * 44} style={`--at:${(0.42 + i * 0.14).toFixed(2)}`}>{String(i + 1).padStart(2, '0')}</text>
+                  <text class="v-label small pop fade" x="54" y={252 + i * 44} style={`--at:${(0.44 + i * 0.14).toFixed(2)}`}>{post.short}</text>
+                  <path class="ln acc thin draw" pathLength="1" d={`M54 ${266 + i * 44}H416`} style={`--at:${(0.46 + i * 0.14).toFixed(2)};--span:.3`} />
+                </>
+              ))}
+              <path class="spark twinkle" d={SPARK} transform="translate(404 384) scale(.5)" />
+            </g>
+          )}
+
           {/* Open source: CyclOps and AdoptAheadOS ──────────────────── */}
           <g class="v" {...drawing('open-source')}>
             <rect class="v-card" width={BOX.w} height={BOX.h} rx="18" />
@@ -1418,6 +1467,10 @@ const beatsTotal = stops.length + 2;
 
   .brand {
     clip-path: inset(0 round 8px);
+  }
+
+  .cover {
+    clip-path: inset(0 round 3px);
   }
 
   /* Labels wait for their drawing rather than sitting on an empty card. */

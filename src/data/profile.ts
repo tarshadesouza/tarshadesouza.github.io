@@ -160,6 +160,7 @@ export const journey: {
     | 'agents'
     | 'pipeline'
     | 'branch'
+    | 'writing'
     | 'open-source';
   mark: string;
   when: string;
@@ -240,6 +241,15 @@ export const journey: {
     where: 'Open source',
     title: 'Open source, in my own time',
     text: 'A second line that starts at the indie work and runs alongside the day job.',
+  },
+  {
+    // Drawn from the live Medium feed; the stop is left out when it is empty.
+    art: 'writing',
+    mark: 'writing',
+    when: 'Medium',
+    where: 'Writing',
+    title: 'Writing it down',
+    text: 'Notes on what I’m building, published on Medium. The latest posts are in Writing below.',
   },
   {
     art: 'open-source',
