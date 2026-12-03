@@ -1,0 +1,186 @@
+---
+/**
+ * The walk carries on below the journey: a small bar of marks, one per
+ * section, that stays at the foot of the window. The figure walks along it as
+ * the page scrolls, and a mark jumps to its section. Sections that are not on
+ * the page (Writing, when the feed is empty) lose their mark at load.
+ */
+import Walker from './Walker.astro';
+
+const marks = [
+  { id: 'work', label: 'Work', hue: '--accent' },
+  { id: 'now', label: 'Now', hue: '--hue-violet' },
+  { id: 'writing', label: 'Writing', hue: '--hue-amber' },
+  { id: 'speaking', label: 'Teaching', hue: '--hue-blue' },
+  { id: 'mentoring', label: 'Mentoring', hue: '--hue-pink' },
+  { id: 'cv', label: 'CV', hue: '--hue-cyan' },
+  { id: 'reading', label: 'Reading', hue: '--hue-green' },
+  { id: 'contact', label: 'Contact', hue: '--accent' },
+];
+---
+
+<nav class="trail" data-trail aria-label="Sections" hidden>
+  <span class="trail-label" data-trail-label>Work</span>
+  <div class="trail-marks">
+    {marks.map((mark) => (
+      <a class="trail-mark" href={`#${mark.id}`} data-trail-mark={mark.id} data-label={mark.label} style={`--c:var(${mark.hue})`} aria-label={mark.label}><i></i></a>
+    ))}
+    <Walker />
+  </div>
+</nav>
+
+<script>
+  const trail = document.querySelector<HTMLElement>('[data-trail]');
+  const journey = document.querySelector<HTMLElement>('[data-journey]');
+
+  if (trail) {
+    const label = trail.querySelector<HTMLElement>('[data-trail-label]');
+    const walker = trail.querySelector<HTMLElement>('[data-walker]');
+    const marks = Array.from(trail.querySelectorAll<HTMLAnchorElement>('[data-trail-mark]'))
+      .map((el) => ({ el, section: document.getElementById(el.dataset.trailMark ?? '') }))
+      .filter((mark) => {
+        if (!mark.section) mark.el.remove();
+        return mark.section;
+      });
+
+    let walkedTo = -1;
+    let active = -1;
+    let timer = 0;
+    let queued = false;
+
+    const update = () => {
+      queued = false;
+      // The bar comes in once the journey has scrolled most of the way out.
+      const past = journey ? journey.getBoundingClientRect().bottom < window.innerHeight * 0.55 : true;
+      trail.classList.toggle('is-on', past);
+      if (!past || marks.length === 0) return;
+
+      // Where the reader is: the section crossing a line 40% down the window.
+      const line = window.innerHeight * 0.4;
+      let index = 0;
+      let within = 0;
+      marks.forEach((mark, i) => {
+        const box = mark.section!.getBoundingClientRect();
+        if (box.top <= line) {
+          index = i;
+          within = Math.min(1, Math.max(0, (line - box.top) / Math.max(1, box.height)));
+        }
+      });
+
+      const at = Math.round(((index + within) / marks.length) * 2000) / 2000;
+      if (walker && at !== walkedTo) {
+        walker.style.setProperty('--walk', String(at));
+        if (walkedTo >= 0) {
+          walker.classList.toggle('is-back', at < walkedTo);
+          walker.classList.add('is-walking');
+          window.clearTimeout(timer);
+          timer = window.setTimeout(() => walker.classList.remove('is-walking'), 180);
+        }
+        walkedTo = at;
+      }
+
+      if (index !== active) {
+        active = index;
+        marks.forEach((mark, i) => {
+          mark.el.classList.toggle('is-current', i === index);
+          mark.el.classList.toggle('is-done', i < index);
+          if (i === index) mark.el.setAttribute('aria-current', 'true');
+          else mark.el.removeAttribute('aria-current');
+        });
+        if (label) label.textContent = marks[index].el.dataset.label ?? '';
+        trail.style.setProperty('--c-now', getComputedStyle(marks[index].el).getPropertyValue('--c'));
+      }
+    };
+
+    const queue = () => {
+      if (queued) return;
+      queued = true;
+      requestAnimationFrame(update);
+    };
+
+    trail.hidden = false;
+    window.addEventListener('scroll', queue, { passive: true });
+    window.addEventListener('resize', queue);
+    update();
+  }
+</script>
+
+<style>
+  .trail {
+    position: fixed;
+    left: 50%;
+    bottom: 1rem;
+    z-index: 40;
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    padding: 0.35rem 1.1rem 0.35rem 1.2rem;
+    border-radius: 999px;
+    border: 1px solid var(--hairline-strong);
+    background: color-mix(in oklab, var(--bg) 82%, transparent);
+    backdrop-filter: blur(14px);
+    box-shadow: 0 14px 34px -20px var(--c-now, var(--accent));
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    translate: -50% 180%;
+    opacity: 0;
+    transition:
+      translate 0.6s var(--ease-out),
+      opacity 0.4s var(--ease-out),
+      box-shadow 0.6s var(--ease-out);
+  }
+
+  .trail.is-on {
+    translate: -50% 0;
+    opacity: 1;
+  }
+
+  .trail-label {
+    min-width: 6.5em;
+    color: var(--c-now, var(--fg-muted));
+    transition: color 0.4s var(--ease-out);
+  }
+
+  .trail-marks {
+    position: relative;
+    display: flex;
+  }
+
+  .trail-mark {
+    padding: 0.7rem 0.2rem;
+  }
+
+  .trail-mark i {
+    display: block;
+    width: clamp(1.1rem, 2.6vw, 2rem);
+    height: 2px;
+    border-radius: 1px;
+    background: var(--hairline-strong);
+    transition: background-color 0.3s var(--ease-out), transform 0.3s var(--ease-out);
+  }
+
+  .trail-mark.is-done i {
+    background: color-mix(in oklab, var(--c) 45%, transparent);
+  }
+
+  .trail-mark.is-current i,
+  .trail-mark:hover i,
+  .trail-mark:focus-visible i {
+    background: var(--c);
+    transform: scaleY(2);
+  }
+
+  @media (max-width: 599px) {
+    .trail-label {
+      display: none;
+    }
+  }
+
+  @media print {
+    .trail {
+      display: none;
+    }
+  }
+</style>

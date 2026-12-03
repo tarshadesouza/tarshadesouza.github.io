@@ -8,6 +8,7 @@
  * from stop to stop, and each stop's drawing plays as it arrives. Captions
  * come from `journey` in profile.ts; src/scripts/journey.ts does the moving.
  */
+import Walker from './Walker.astro';
 import { site, intro, social, journey as allStops, now } from '../data/profile';
 import { isTodo, inlineLinks, posts, monthYear } from '../lib/content';
 
@@ -1032,40 +1033,7 @@ const beatsTotal = stops.length + 2;
           ))}
           <button class="tick" type="button" data-tick aria-label="Go to now"><i></i></button>
           {/* A small figure that walks to the mark for the stop being read. */}
-          <span class="walker" data-walker aria-hidden="true">
-            <svg viewBox="0 0 64 52" width="64" height="52">
-              <g class="w-dog">
-                <path d="M44.5 39.5L42 35" stroke="#8b8f9c" stroke-width="2.2" stroke-linecap="round" />
-                <path class="w-paw-a" d="M46.5 43.5V50" stroke="#dcdde6" stroke-width="2.2" stroke-linecap="round" />
-                <path class="w-paw-b" d="M54.5 43.5V50" stroke="#dcdde6" stroke-width="2.2" stroke-linecap="round" />
-                <rect x="44" y="37.5" width="13" height="7.5" rx="3.7" fill="#8b8f9c" />
-                <circle cx="58" cy="36" r="4.2" fill="#8b8f9c" />
-                <path d="M55.6 32.6l1.2-3.4 2 3z" fill="#5d606c" />
-                <rect x="58" y="36.6" width="4.6" height="3.4" rx="1.7" fill="#eceef4" />
-                <circle cx="59.4" cy="35" r="0.8" fill="#1b1d2e" />
-              </g>
-              <path d="M34.5 33.5Q46 31 55.5 38" fill="none" stroke="#3b8ef0" stroke-width="1.2" />
-              <g class="w-leg-a">
-                <path d="M19.5 37L18 47.5" stroke="#3f5f9a" stroke-width="4.6" stroke-linecap="round" />
-                <rect x="15.5" y="46.5" width="7" height="3.6" rx="1.8" fill="#2bb3a3" />
-              </g>
-              <g class="w-leg-b">
-                <path d="M26 37L27.5 47.5" stroke="#3f5f9a" stroke-width="4.6" stroke-linecap="round" />
-                <rect x="25" y="46.5" width="7" height="3.6" rx="1.8" fill="#2bb3a3" />
-              </g>
-              <rect x="14" y="21.5" width="17.5" height="17" rx="6.5" fill="#6b7285" />
-              <path d="M28.5 27L34 33" stroke="#7b8296" stroke-width="4.2" stroke-linecap="round" />
-              <circle cx="34.5" cy="33.5" r="2.3" fill="#3b8ef0" />
-              <circle cx="21.5" cy="4.6" r="4" fill="#2b2233" />
-              <circle cx="22" cy="13" r="8.6" fill="#2b2233" />
-              <circle cx="23" cy="14.6" r="6.8" fill="#c68e6a" />
-              <path d="M15.2 13.5a8 8 0 0 1 15.4-2.4c-4.6-2.2-10.6-1.6-15.4 2.4z" fill="#2b2233" />
-              <rect x="18.6" y="12.6" width="4.8" height="3.8" rx="1.6" fill="#1b1d2e" />
-              <rect x="24.8" y="12.6" width="4.8" height="3.8" rx="1.6" fill="#1b1d2e" />
-              <path d="M23.4 13.8h1.4" stroke="#1b1d2e" stroke-width="1" />
-              <path d="M21.4 18.6q2.4 1.8 4.8 0" fill="none" stroke="#7a3f2c" stroke-width="1.1" stroke-linecap="round" />
-            </svg>
-          </span>
+          <Walker />
         </div>
       </div>
       <a class="journey-skip" href="#work">Skip to the work <span aria-hidden="true">↓</span></a>
@@ -2003,74 +1971,6 @@ const beatsTotal = stops.length + 2;
   .journey-ticks {
     display: flex;
     position: relative;
-  }
-
-  /* The figure stands on the marks, at the one for the stop being read. */
-  .walker {
-    position: absolute;
-    bottom: 58%;
-    left: calc(var(--walk, 0) * 100%);
-    width: clamp(2.3rem, 4.2vw, 3.6rem);
-    translate: -34% 0;
-    pointer-events: none;
-  }
-
-  .walker svg {
-    display: block;
-    width: 100%;
-    height: auto;
-    overflow: visible;
-  }
-
-  .walker.is-back svg {
-    transform: scaleX(-1);
-  }
-
-  .w-leg-a,
-  .w-leg-b {
-    transform-box: fill-box;
-    transform-origin: 50% 0%;
-  }
-
-  .w-paw-a,
-  .w-paw-b {
-    transform-box: fill-box;
-    transform-origin: 50% 0%;
-  }
-
-  @media (prefers-reduced-motion: no-preference) {
-    .walker.is-walking .w-leg-a,
-    .walker.is-walking .w-paw-b {
-      animation: w-step 0.36s ease-in-out infinite alternate;
-    }
-
-    .walker.is-walking .w-leg-b,
-    .walker.is-walking .w-paw-a {
-      animation: w-step 0.36s ease-in-out infinite alternate-reverse;
-    }
-
-    .walker.is-walking svg {
-      animation: w-bob 0.18s ease-in-out infinite alternate;
-    }
-  }
-
-  @keyframes w-step {
-    from {
-      rotate: -18deg;
-    }
-    to {
-      rotate: 18deg;
-    }
-  }
-
-  @keyframes w-bob {
-    to {
-      translate: 0 -1.5px;
-    }
-  }
-
-  :global(.no-js) .walker {
-    display: none;
   }
 
   .tick {
