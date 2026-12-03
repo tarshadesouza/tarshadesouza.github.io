@@ -44,6 +44,12 @@ export function initJourney() {
     u: -1,
   }));
 
+  /** Scenes between stops, which play over a stretch of the journey. */
+  const spans = Array.from(root.querySelectorAll<SVGGElement>('[data-span]')).map((el) => {
+    const [from, to] = (el.dataset.span ?? '0,1').split(',').map(Number);
+    return { el, from, to, u: -1 };
+  });
+
   const draws = Array.from(root.querySelectorAll<SVGPathElement>('[data-draw]')).map((el) => {
     const [from, to] = (el.dataset.draw ?? '0,1').split(',').map(Number);
     return { el, from, to, shown: -1 };
@@ -139,10 +145,12 @@ export function initJourney() {
     const ax = a.ax + (b.ax - a.ax) * e;
     const ay = a.ay + (b.ay - a.ay) * e;
 
-    world.setAttribute(
-      'transform',
-      `translate(${(ax - z * x).toFixed(2)} ${(ay - z * y).toFixed(2)}) scale(${z.toFixed(4)})`,
-    );
+    const tx = ax - z * x;
+    const ty = ay - z * y;
+    world.setAttribute('transform', `translate(${tx.toFixed(2)} ${ty.toFixed(2)}) scale(${z.toFixed(4)})`);
+    // The dotted backdrop drifts at a fraction of the camera's speed.
+    root.style.setProperty('--gx', `${(tx * 0.12).toFixed(1)}px`);
+    root.style.setProperty('--gy', `${(ty * 0.12).toFixed(1)}px`);
     // Lines and stop markers keep a readable size however far out the camera is.
     world.style.setProperty('--inv', (1 / z).toFixed(3));
     world.style.setProperty('--dk', Math.max(1, 0.34 / z).toFixed(3));
@@ -166,6 +174,16 @@ export function initJourney() {
         station.el.style.setProperty('--u', String(rounded));
       }
       station.el.classList.toggle('is-on', p >= station.index - 0.3 || finale > 0);
+    }
+
+    for (const span of spans) {
+      const played = reduced.matches ? Number(p >= span.from) : clamp((p - span.from) / (span.to - span.from));
+      const u = Math.round(Math.max(played, preview, finale) * 500) / 500;
+      if (u !== span.u) {
+        span.u = u;
+        span.el.style.setProperty('--u', String(u));
+      }
+      span.el.classList.toggle('is-on', p >= span.from - 0.3 || finale > 0);
     }
 
     for (const counter of counters) {
@@ -201,6 +219,8 @@ export function initJourney() {
         else tick.removeAttribute('aria-current');
       });
       if (label) label.textContent = beats[active].dataset.when ?? '';
+      // The backdrop glow takes the colour of the stop on screen.
+      root.style.setProperty('--c-now', beats[active].dataset.hue ?? 'var(--accent)');
     }
   };
 

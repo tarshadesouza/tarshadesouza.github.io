@@ -16,22 +16,31 @@
   color-scheme: dark;
 
   /* Canvas ---------------------------------------------------------------- */
-  --bg: #211d1a;
-  --bg-raised: #292420;
-  --bg-sunken: #191613;
-  --hairline: color-mix(in oklab, var(--fg) 10%, transparent);
-  --hairline-strong: color-mix(in oklab, var(--fg) 18%, transparent);
+  --bg: #0b0f1e;
+  --bg-raised: #141a31;
+  --bg-sunken: #070a15;
+  --hairline: color-mix(in oklab, var(--fg) 11%, transparent);
+  --hairline-strong: color-mix(in oklab, var(--fg) 22%, transparent);
 
   /* Ink ------------------------------------------------------------------- */
-  --fg: #f2e9dc;
-  --fg-muted: #c2b4a3;
-  --fg-faint: #ab9b89;
+  --fg: #eef0fb;
+  --fg-muted: #b6bcd8;
+  --fg-faint: #8d94b6;
 
   /* Signal ---------------------------------------------------------------- */
-  --accent: #d88963;
-  --accent-ink: #e7a17b;
+  --accent: #ff7a59;
+  --accent-ink: #ff9478;
+  --on-accent: #0b0f1e;
   --accent-soft: color-mix(in oklab, var(--accent) 16%, transparent);
   --accent-glow: color-mix(in oklab, var(--accent) 40%, transparent);
+
+  /* Hues ------------------------------------------------------------------
+     One per branch of the journey graph. Coral is the accent above. */
+  --hue-amber: #ffc44d;
+  --hue-blue: #5eb0ff;
+  --hue-violet: #a990ff;
+  --hue-cyan: #3fd9e6;
+  --hue-green: #6fe39a;
 
   /* Type ------------------------------------------------------------------ */
   --font-display: 'Instrument Serif', 'Iowan Old Style', 'Palatino Linotype',
@@ -64,14 +73,20 @@
 
 :root[data-theme='light'] {
   color-scheme: light;
-  --bg: #f4efe7;
-  --bg-raised: #faf7f1;
-  --bg-sunken: #ebe4d9;
-  --fg: #29231e;
-  --fg-muted: #62584e;
-  --fg-faint: #74675b;
-  --accent: #a7482b;
-  --accent-ink: #853d27;
+  --bg: #f4f3fb;
+  --bg-raised: #ffffff;
+  --bg-sunken: #e8e6f4;
+  --fg: #141938;
+  --fg-muted: #474d72;
+  --fg-faint: #676d92;
+  --accent: #e2452b;
+  --accent-ink: #c4351d;
+  --on-accent: #ffffff;
+  --hue-amber: #c98600;
+  --hue-blue: #1f6fe0;
+  --hue-violet: #6a48e6;
+  --hue-cyan: #0a8ea3;
+  --hue-green: #17935a;
 }
 
 /* ============================================================================
@@ -136,7 +151,7 @@ button {
 
 ::selection {
   background: var(--accent);
-  color: #fff;
+  color: var(--on-accent);
 }
 
 h1,
@@ -543,7 +558,7 @@ p {
 }
 
 .btn:hover {
-  color: #fff;
+  color: var(--on-accent);
   border-color: var(--accent);
   transform: translateY(-2px);
 }
@@ -1040,7 +1055,7 @@ p {
   z-index: 100;
   padding: 0.75rem 1.25rem;
   background: var(--accent);
-  color: #fff;
+  color: var(--on-accent);
   border-radius: 0 0 8px 8px;
   transition: top 0.3s var(--ease-out);
 }

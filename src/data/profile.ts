@@ -143,14 +143,22 @@ export const intro = [
  * first. Each one pairs a short caption with a drawing; `art` picks the
  * drawing and where it sits on the branch graph, so the order here has to
  * stay oldest-to-newest. The numbers inside the drawings (23 brands, 24%,
- * 130,000+) are drawn in src/components/Journey.astro — change them there if
- * the facts in `experience` below change.
+ * 130,000+, six offices) are drawn in src/components/Journey.astro — change
+ * them there if the facts in `experience` or `talks` below change.
  *
  * `mark` is the short date printed beside the stop on the graph. `text` takes
  * the same [label](url) links as the intro.
  */
 export const journey: {
-  art: 'biomed' | 'assistant' | 'design-system' | 'app-intents' | 'agents' | 'pipeline' | 'open-source';
+  art:
+    | 'freelance'
+    | 'assistant'
+    | 'design-system'
+    | 'teaching'
+    | 'app-intents'
+    | 'agents'
+    | 'pipeline'
+    | 'open-source';
   mark: string;
   when: string;
   where: string;
@@ -158,12 +166,12 @@ export const journey: {
   text: string;
 }[] = [
   {
-    art: 'biomed',
-    mark: '2014',
-    when: '2014 — 2017',
-    where: 'Cumberland University',
-    title: 'Biomedical Science',
-    text: 'Studied Biomedical Science at Cumberland University.',
+    art: 'freelance',
+    mark: 'start',
+    when: 'Before 2017',
+    where: 'Independent',
+    title: 'Freelance and indie development',
+    text: 'Freelance projects and indie apps, before the banking work.',
   },
   {
     art: 'assistant',
@@ -180,6 +188,14 @@ export const journey: {
     where: 'Expedia Group',
     title: 'The design system 23 brands build on',
     text: 'Senior Software Engineer on the Design Systems Platform. Cut iOS build times by 24% through modularisation and tooling, and built server-driven login flows that ship across 23 brands without waiting for an app release.',
+  },
+  {
+    art: 'teaching',
+    mark: '2022',
+    when: '2022 — 2023',
+    where: 'Teaching',
+    title: 'Workshops across six offices',
+    text: 'A hands-on workshop at Women of Silicon Roundabout in London in November 2022, then a GraphQL best-practices workshop for Expedia Group’s Product Academy, taught in person across six offices on three continents.',
   },
   {
     art: 'app-intents',
