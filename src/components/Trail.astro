@@ -30,6 +30,8 @@ const marks = [
 </nav>
 
 <script>
+  import { walkTo } from '../scripts/walker';
+
   const trail = document.querySelector<HTMLElement>('[data-trail]');
   const journey = document.querySelector<HTMLElement>('[data-journey]');
 
@@ -43,9 +45,7 @@ const marks = [
         return mark.section;
       });
 
-    let walkedTo = -1;
     let active = -1;
-    let timer = 0;
     let queued = false;
 
     const update = () => {
@@ -67,16 +67,10 @@ const marks = [
         }
       });
 
-      const at = Math.round(((index + within) / marks.length) * 2000) / 2000;
-      if (walker && at !== walkedTo) {
-        walker.style.setProperty('--walk', String(at));
-        if (walkedTo >= 0) {
-          walker.classList.toggle('is-back', at < walkedTo);
-          walker.classList.add('is-walking');
-          window.clearTimeout(timer);
-          timer = window.setTimeout(() => walker.classList.remove('is-walking'), 180);
-        }
-        walkedTo = at;
+      if (walker) {
+        walkTo(walker, (index + within) / marks.length);
+        // At the last mark the dog is pleased to have arrived.
+        walker.classList.toggle('is-happy', index === marks.length - 1);
       }
 
       if (index !== active) {

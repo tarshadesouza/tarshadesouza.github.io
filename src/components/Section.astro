@@ -17,6 +17,7 @@ const { id, index, title, note, drift = -0.06 } = Astro.props;
 ---
 
 <section class="section" id={id}>
+  <span class="section-seam" aria-hidden="true"><i data-rule></i></span>
   <div class="shell section-grid">
     <header class="section-head">
       <div data-parallax={drift}>

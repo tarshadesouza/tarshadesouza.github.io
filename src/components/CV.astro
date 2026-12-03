@@ -32,6 +32,17 @@ const disciplines = experience
   .map((track) => ({ id: track.id, label: track.label }))
   .filter((track, i, all) => all.findIndex((t) => t.id === track.id) === i);
 
+/**
+ * The same branches the journey draws, small: where each discipline's line
+ * runs, where its marker sits, and where its label goes.
+ */
+const shapes: Record<string, { hue: string; d: string; dot: [number, number]; text: [number, number] }> = {
+  ios: { hue: '--accent', d: 'M14 100H626', dot: [14, 100], text: [26, 120] },
+  ai: { hue: '--hue-violet', d: 'M300 100C340 100 340 60 380 60H626', dot: [380, 60], text: [392, 50] },
+  ml: { hue: '--hue-cyan', d: 'M430 60C465 60 465 24 500 24H590', dot: [500, 24], text: [512, 14] },
+};
+const branches = disciplines.filter((d) => d.id in shapes).map((d) => ({ ...d, ...shapes[d.id] }));
+
 /** Year ticks for the rail, newest first. */
 const years = experience
   .map((role) => role.period.match(/(\d{4})/)?.[1])
@@ -58,6 +69,27 @@ const tech = allTech([
   note="Filter by discipline or technology."
 >
   <div class="cv" data-cv data-total={totalHighlights}>
+    {/* The three disciplines as the branches they are in the journey. A line
+        is a button: it picks that discipline, the same as its chip. */}
+    <svg class="cv-graph" data-cv-graph viewBox="0 0 640 128" role="group" aria-label="Pick a discipline" data-reveal>
+      {branches.map((branch) => (
+        <g
+          class="cv-line"
+          data-graph-track={branch.id}
+          role="button"
+          tabindex="0"
+          aria-pressed="false"
+          aria-label={`Show ${branch.label}`}
+          style={`--t:var(${branch.hue})`}
+        >
+          <path class="hit" d={branch.d} />
+          <path class="ink" d={branch.d} />
+          <circle class="dot" cx={branch.dot[0]} cy={branch.dot[1]} r="5" />
+          <text x={branch.text[0]} y={branch.text[1]}>{branch.label}</text>
+        </g>
+      ))}
+    </svg>
+
     <div class="cv-controls" data-reveal>
       <div class="chips" role="group" aria-label="Filter the CV by discipline">
         <button class="chip is-on" data-filter-all aria-pressed="true">Everything</button>
@@ -201,6 +233,47 @@ const tech = allTech([
   )}
 </Section>
 
+<script>
+  // The branch graph and the discipline chips are two views of one choice:
+  // a line presses its chip, and the graph follows whichever chip is on.
+  const graph = document.querySelector<SVGElement>('[data-cv-graph]');
+  const cv = document.querySelector<HTMLElement>('[data-cv]');
+
+  if (graph && cv) {
+    const lines = Array.from(graph.querySelectorAll<SVGGElement>('[data-graph-track]'));
+    const chipFor = (id: string | undefined) =>
+      cv.querySelector<HTMLButtonElement>(`[data-filter-track="${id}"]`);
+
+    const sync = () => {
+      let picked = false;
+      for (const line of lines) {
+        const on = chipFor(line.dataset.graphTrack)?.classList.contains('is-on') ?? false;
+        line.classList.toggle('is-on', on);
+        line.setAttribute('aria-pressed', String(on));
+        picked ||= on;
+      }
+      graph.classList.toggle('has-pick', picked);
+    };
+
+    for (const line of lines) {
+      const press = () => chipFor(line.dataset.graphTrack)?.click();
+      line.addEventListener('click', press);
+      line.addEventListener('keydown', (event) => {
+        if (event.key !== 'Enter' && event.key !== ' ') return;
+        event.preventDefault();
+        press();
+      });
+    }
+
+    new MutationObserver(sync).observe(cv, {
+      attributes: true,
+      subtree: true,
+      attributeFilter: ['class'],
+    });
+    sync();
+  }
+</script>
+
 <style>
   /* Controls ---------------------------------------------------------------- */
 
@@ -219,6 +292,63 @@ const tech = allTech([
     display: flex;
     flex-wrap: wrap;
     gap: 0.4rem;
+  }
+
+  .cv-graph {
+    display: block;
+    width: 100%;
+    max-width: 40rem;
+    margin-bottom: 1.5rem;
+    overflow: visible;
+  }
+
+  .cv-line {
+    cursor: pointer;
+    outline: none;
+    transition: opacity 0.4s var(--ease-out);
+  }
+
+  .cv-line path {
+    fill: none;
+    stroke-linecap: round;
+  }
+
+  .cv-line .hit {
+    stroke: transparent;
+    stroke-width: 22;
+  }
+
+  .cv-line .ink {
+    stroke: var(--t);
+    stroke-width: 3;
+    transition: stroke-width 0.3s var(--ease-out);
+  }
+
+  .cv-line .dot {
+    fill: var(--bg);
+    stroke: var(--t);
+    stroke-width: 3;
+  }
+
+  .cv-line text {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    letter-spacing: 0.06em;
+    fill: color-mix(in oklab, var(--t) 75%, var(--fg));
+  }
+
+  .cv-line:hover .ink,
+  .cv-line:focus-visible .ink,
+  .cv-line.is-on .ink {
+    stroke-width: 6;
+  }
+
+  .cv-line.is-on .dot {
+    fill: var(--t);
+  }
+
+  .cv-graph.has-pick .cv-line:not(.is-on) {
+    opacity: 0.28;
   }
 
   .chip {

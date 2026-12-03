@@ -1324,3 +1324,68 @@ p {
 .footer-link:hover {
   border-color: var(--accent);
 }
+
+/* Section hand-offs: the line into a section starts in the colour of the one
+   before it and arrives in its own, between two stop markers like the ones
+   on the journey graph. */
+#work { --from: var(--hue-green); }
+#now { --from: var(--accent); }
+#writing { --from: var(--hue-violet); }
+#speaking { --from: var(--hue-amber); }
+#mentoring { --from: var(--hue-blue); }
+#cv { --from: var(--hue-pink); }
+#reading { --from: var(--hue-cyan); }
+
+.section + .section {
+  border-top: 0;
+}
+
+.section-seam {
+  position: absolute;
+  /* Set in from the top edge, which clips: the markers need the room. */
+  inset: 10px 0 auto;
+  height: 2px;
+}
+
+.section-seam i {
+  display: block;
+  height: 2px;
+  background: linear-gradient(90deg, var(--from, var(--hairline-strong)) 8%, var(--s, var(--accent)) 92%);
+  transition-duration: 1.6s;
+}
+
+.section-seam::before,
+.section-seam::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  z-index: 1;
+  width: 13px;
+  height: 13px;
+  border-radius: 50%;
+  border: 3px solid var(--from, var(--hairline-strong));
+  background: var(--bg);
+  translate: -50% -50%;
+}
+
+.section-seam::before {
+  left: 8%;
+}
+
+.section-seam::after {
+  left: 92%;
+  border-color: var(--s, var(--accent));
+  scale: 0;
+  transition: scale 0.5s var(--ease-out) 1.2s;
+}
+
+.section-seam:has(.is-in)::after,
+.no-js .section-seam::after {
+  scale: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .section-seam::after {
+    scale: 1;
+  }
+}

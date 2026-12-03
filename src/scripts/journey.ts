@@ -14,6 +14,8 @@
  *  - Nothing is computed in the scroll handler; it only asks for a frame.
  */
 
+import { walkTo } from './walker';
+
 type Key = { x: number; y: number; z: number; ax: number; ay: number; far?: boolean };
 
 const clamp = (v: number, lo = 0, hi = 1) => Math.min(hi, Math.max(lo, v));
@@ -72,8 +74,6 @@ export function initJourney() {
   const ticks = Array.from(root.querySelectorAll<HTMLButtonElement>('[data-tick]'));
   const label = root.querySelector<HTMLElement>('[data-journey-label]');
   const walker = root.querySelector<HTMLElement>('[data-walker]');
-  let walkedTo = 0;
-  let walkTimer = 0;
 
   const [ovX, ovY, ovW, ovH] = (root.dataset.overview ?? '0,0,1,1').split(',').map(Number);
   const [frameW, frameH] = (root.dataset.frame ?? '500,540').split(',').map(Number);
@@ -231,17 +231,7 @@ export function initJourney() {
 
     // The figure on the progress marks: it stands on the mark for the stop
     // being read, and walks while the page is moving.
-    if (walker && ticks.length > 0) {
-      const at = Math.round(((p + 0.5) / ticks.length) * 2000) / 2000;
-      if (at !== walkedTo) {
-        walker.style.setProperty('--walk', String(at));
-        walker.classList.toggle('is-back', at < walkedTo);
-        walker.classList.add('is-walking');
-        walkedTo = at;
-        window.clearTimeout(walkTimer);
-        walkTimer = window.setTimeout(() => walker.classList.remove('is-walking'), 180);
-      }
-    }
+    if (walker && ticks.length > 0) walkTo(walker, (p + 0.5) / ticks.length);
 
     const next = activeAt(p);
     if (next !== active) {

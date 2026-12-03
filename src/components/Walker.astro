@@ -1,15 +1,15 @@
 ---
 /**
  * The small figure with the dog that walks along a row of progress marks.
- * Its parent sets --walk (0 to 1, how far along the row) and toggles
- * is-walking and is-back; the row must be position: relative.
+ * src/scripts/walker.ts places it and sets is-walking, is-back and is-idle;
+ * the row it stands on must be position: relative.
  */
 ---
 
 <span class="walker" data-walker aria-hidden="true">
   <svg viewBox="0 0 64 52" width="64" height="52">
     <g class="w-dog">
-      <path d="M44.5 39.5L42 35" stroke="#8b8f9c" stroke-width="2.2" stroke-linecap="round" />
+      <path class="w-tail" d="M44.5 39.5L42 35" stroke="#8b8f9c" stroke-width="2.2" stroke-linecap="round" />
       <path class="w-paw-a" d="M46.5 43.5V50" stroke="#dcdde6" stroke-width="2.2" stroke-linecap="round" />
       <path class="w-paw-b" d="M54.5 43.5V50" stroke="#dcdde6" stroke-width="2.2" stroke-linecap="round" />
       <rect x="44" y="37.5" width="13" height="7.5" rx="3.7" fill="#8b8f9c" />
@@ -88,6 +88,56 @@
 
     .walker.is-walking svg {
       animation: w-bob 0.18s ease-in-out infinite alternate;
+    }
+  }
+
+  /* Standing still, the dog sits. */
+  .w-dog {
+    transform-box: fill-box;
+    transform-origin: 12% 100%;
+    transition: rotate 0.45s var(--ease-out);
+  }
+
+  .walker.is-idle .w-dog {
+    rotate: -15deg;
+  }
+
+  .w-tail {
+    transform-box: fill-box;
+    transform-origin: 100% 100%;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .walker.is-idle .w-tail {
+      animation: w-wag 0.5s ease-in-out infinite alternate;
+    }
+
+    .walker.is-happy.is-idle .w-tail {
+      animation-duration: 0.16s;
+    }
+
+    .walker.is-happy.is-idle .w-dog {
+      animation: w-hop 0.7s ease-in-out infinite;
+    }
+  }
+
+  @keyframes w-wag {
+    from {
+      rotate: -22deg;
+    }
+    to {
+      rotate: 26deg;
+    }
+  }
+
+  @keyframes w-hop {
+    0%,
+    60%,
+    100% {
+      translate: 0 0;
+    }
+    30% {
+      translate: 0 -3px;
     }
   }
 
