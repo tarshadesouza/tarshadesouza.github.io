@@ -1,0 +1,1244 @@
+---
+/**
+ * The first screen, and the scroll-through journey behind it.
+ *
+ * The picture is a branch graph: one line from 2014 that forks into AI
+ * engineering, ML engineering and open source. The page stays pinned while the
+ * reader scrolls; the camera starts on the whole graph, then travels along it
+ * from stop to stop, and each stop's drawing plays as it arrives. Captions
+ * come from `journey` in profile.ts; src/scripts/journey.ts does the moving.
+ */
+import { site, intro, social, journey, now } from '../data/profile';
+import { isTodo, inlineLinks } from '../lib/content';
+
+/** Split the name so the surname can carry the accent italic. */
+const [first, ...rest] = site.name.split(' ');
+const surname = rest.join(' ');
+
+/* ── Geometry, in graph units ────────────────────────────────────────────── */
+
+/** The four lines, by height on the graph. */
+const MAIN = 1500;
+const AI = 1060;
+const ML = 620;
+const OSS = 1940;
+/** Where every line that is still running ends. */
+const NOW = 4900;
+
+/** Each drawing is this size, and sits above its stop (or below, for `below`). */
+const BOX = { w: 440, h: 410 };
+
+const place: Record<(typeof journey)[number]['art'], { x: number; y: number; below?: boolean }> = {
+  biomed: { x: 400, y: MAIN },
+  assistant: { x: 1060, y: MAIN },
+  'design-system': { x: 1720, y: MAIN },
+  'app-intents': { x: 2380, y: MAIN },
+  agents: { x: 3040, y: AI },
+  pipeline: { x: 3700, y: ML },
+  'open-source': { x: 4360, y: OSS, below: true },
+};
+
+const stops = journey.map((stop, i) => {
+  const at = place[stop.art];
+  return {
+    ...stop,
+    ...at,
+    /** Stop 0 is the opening view, so the first stop is 1. */
+    index: i + 1,
+    boxX: at.x - BOX.w / 2,
+    boxY: at.below ? at.y + 60 : at.y - 60 - BOX.h,
+    /** What the camera centres on: the drawing plus its marker. */
+    fx: at.x,
+    fy: at.below ? at.y + 232 : at.y - 232,
+  };
+});
+
+const stopOf = (art: (typeof journey)[number]['art']) => stops.find((s) => s.art === art)!;
+const finale = stops.length + 1;
+
+/** A fork: leave one line at `x`, settle on the other 260 units later. */
+const fork = (x: number, from: number, to: number) =>
+  `C${x + 130} ${from} ${x + 130} ${to} ${x + 260} ${to}`;
+
+/**
+ * Every piece of line, with the stretch of the journey over which it draws
+ * (in stops: 0.5 → 1 is the trip from the opening view to the first stop).
+ */
+const lines = [
+  { d: `M140 ${MAIN}H400`, draw: [0.5, 1] },
+  { d: `M400 ${MAIN}H1060`, draw: [1.5, 2] },
+  { d: `M1060 ${MAIN}H1720`, draw: [2.5, 3] },
+  { d: `M1720 ${MAIN}H2380`, draw: [3.5, 4] },
+  { d: `M2380 ${MAIN}H2560${fork(2560, MAIN, AI)}H3040`, draw: [4.5, 5] },
+  { d: `M3040 ${AI}H3220${fork(3220, AI, ML)}H3700`, draw: [5.5, 6] },
+  { d: `M2560 ${MAIN}H3880`, draw: [5.5, 6.5] },
+  { d: `M3700 ${ML}H4130`, draw: [6.45, 6.75] },
+  { d: `M3880 ${MAIN}${fork(3880, MAIN, OSS)}H4360`, draw: [6.5, 7] },
+  { d: `M3880 ${MAIN}H${NOW}`, draw: [finale - 0.45, finale + 0.15] },
+  { d: `M3220 ${AI}H${NOW}`, draw: [finale - 0.45, finale + 0.15] },
+  { d: `M4360 ${OSS}H${NOW}`, draw: [finale - 0.45, finale + 0.15] },
+];
+
+const laneLabels = [
+  { x: 2600, y: MAIN + 46, text: 'ios & design systems' },
+  { x: 2790, y: AI - 26, text: 'ai engineering' },
+  { x: 3450, y: ML - 26, text: 'ml engineering' },
+  { x: 4620, y: OSS - 26, text: 'open source' },
+];
+
+/** The whole graph, for the opening and closing views: centre, then size. */
+const overview = [2550, 1290, 5000, 2420];
+
+/* ── Pieces of the drawings that are easier to compute than to type ──────── */
+
+/** Biomedical Science: a double helix. */
+const helixY = Array.from({ length: 36 }, (_, i) => i * 8);
+const strand = (phase: number) =>
+  helixY
+    .map((y, i) => `${i ? 'L' : 'M'}${(352 + 36 * Math.sin((y / 280) * Math.PI * 3 + phase)).toFixed(1)} ${68 + y}`)
+    .join('');
+const rungs = Array.from({ length: 13 }, (_, i) => {
+  const y = 12 + i * 21;
+  const dx = 36 * Math.sin((y / 280) * Math.PI * 3);
+  return { y: 68 + y, x1: 352 + dx, x2: 352 - dx };
+}).filter((r) => Math.abs(r.x1 - r.x2) > 16);
+
+const cells = [
+  { x: 112, y: 168, r: 30 },
+  { x: 182, y: 150, r: 22 },
+  { x: 204, y: 222, r: 34 },
+  { x: 126, y: 252, r: 24 },
+  { x: 84, y: 220, r: 15 },
+  { x: 160, y: 292, r: 17 },
+];
+
+/** Expedia: one tile per brand, 23 of them. */
+const BRANDS = 23;
+const brandTiles = Array.from({ length: BRANDS }, (_, i) => ({
+  x: 240 + (i % 6) * 33,
+  y: 50 + Math.floor(i / 6) * 33,
+  at: 0.12 + (i / BRANDS) * 0.5,
+}));
+
+/** App Intents: the three shortcuts shown in Spotlight. */
+const intents = [
+  { label: 'Find Places to Stay', icon: 'M6 21v-10M6 17h18v4M24 17v-2a3 3 0 0 0-3-3h-8v5' },
+  { label: 'Find flights', icon: 'M5 16l21-8-8 19-3-8z' },
+  { label: 'Find Packages', icon: 'M6 11h18v13H6zM11 11V7h8v4' },
+];
+/** 120,000 of the 130,000 events came from the lodging intent. */
+const lodgingShare = 120000 / 130000;
+
+/** AI engineering: what the agents work on. */
+const agents = [
+  { x: 82, label: 'Figma → code' },
+  { x: 220, label: 'debugging' },
+  { x: 358, label: 'CI fixes' },
+];
+
+/** ML engineering: markets out of the circuit breaker. */
+const marketY = [62, 96, 130, 164];
+
+const TICK = 'M-7 0l5 5 9-10';
+const CROSS = 'M-6 -6l12 12M6 -6l-12 12';
+
+const beatsTotal = stops.length + 2;
+---
+
+<section
+  class="journey"
+  id="top"
+  data-journey
+  data-overview={overview.join(',')}
+  data-frame="500,560"
+  style={`--stops:${beatsTotal}`}
+  aria-label="Introduction and career journey"
+>
+  <div class="journey-pin">
+    <div class="journey-scene" aria-hidden="true">
+      <svg class="journey-svg" focusable="false">
+        <g data-world>
+          {/* The whole route, faint, so the reader can see where it goes. */}
+          <g class="lanes-ghost">
+            {lines.map((line) => <path d={line.d} />)}
+          </g>
+
+          {/* The same route in ink, drawn as the reader travels it. */}
+          <g class="lanes-ink">
+            {lines.map((line) => <path d={line.d} pathLength="1" data-draw={line.draw.join(',')} />)}
+          </g>
+
+          <g class="lane-labels">
+            {laneLabels.map((l) => <text x={l.x} y={l.y}>{l.text}</text>)}
+          </g>
+
+          {/* Now: where the lines that are still running end. */}
+          <g class="now-mark">
+            <path class="now-rule" d={`M${NOW} ${AI - 90}V${OSS + 90}`} />
+            <text class="now-text" x={NOW} y={AI - 112} text-anchor="middle">now</text>
+            {[MAIN, AI, OSS].map((y) => (
+              <path class="now-arrow" d={`M${NOW - 22} ${y - 13}L${NOW} ${y}L${NOW - 22} ${y + 13}`} />
+            ))}
+            <circle class="now-end" cx="4130" cy={ML} r="9" />
+          </g>
+
+          {/* ── The stops ─────────────────────────────────────────────── */}
+          {stops.map((stop) => (
+            <g class="commit" data-commit={stop.index} transform={`translate(${stop.x} ${stop.y})`}>
+              <path class="commit-stem" d={stop.below ? 'M0 16V60' : 'M0 -16V-60'} />
+              <g class="commit-dot">
+                <circle class="commit-ring" r="13" />
+                <circle class="commit-core" r="5.5" />
+              </g>
+              <text class="commit-year" y={stop.below ? -30 : 46} text-anchor="middle">{stop.mark}</text>
+            </g>
+          ))}
+
+          {/* Biomedical Science ─────────────────────────────────────── */}
+          <g class="v" data-station={stopOf('biomed').index} data-fx={stopOf('biomed').fx} data-fy={stopOf('biomed').fy} transform={`translate(${stopOf('biomed').boxX} ${stopOf('biomed').boxY})`}>
+            <rect class="v-card" width={BOX.w} height={BOX.h} rx="18" />
+            <text class="v-tag" x="24" y="38">biomedical science</text>
+            <circle class="ln" cx="150" cy="222" r="118" />
+            <circle class="ln soft" cx="150" cy="222" r="106" />
+            {cells.map((cell, i) => (
+              <g class="pop" style={`--at:${(0.08 + i * 0.1).toFixed(2)}`}>
+                <circle class="cell" cx={cell.x} cy={cell.y} r={cell.r} />
+                <circle class="dot" cx={cell.x + cell.r * 0.2} cy={cell.y - cell.r * 0.15} r={cell.r * 0.28} />
+              </g>
+            ))}
+            {rungs.map((r, i) => (
+              <path class="ln soft draw" pathLength="1" d={`M${r.x1.toFixed(1)} ${r.y}H${r.x2.toFixed(1)}`} style={`--at:${(0.2 + i * 0.05).toFixed(2)}`} />
+            ))}
+            <path class="ln draw" pathLength="1" d={strand(0)} style="--at:.05;--span:.6" />
+            <path class="ln acc draw" pathLength="1" d={strand(Math.PI)} style="--at:.15;--span:.6" />
+          </g>
+
+          {/* Banco Santander: the virtual assistant ─────────────────── */}
+          <g class="v" data-station={stopOf('assistant').index} data-fx={stopOf('assistant').fx} data-fy={stopOf('assistant').fy} transform={`translate(${stopOf('assistant').boxX} ${stopOf('assistant').boxY})`}>
+            <rect class="v-card" width={BOX.w} height={BOX.h} rx="18" />
+            <text class="v-tag" x="24" y="38">banking app</text>
+            <rect class="ln phone" x="130" y="28" width="180" height="356" rx="28" />
+            <rect class="bar" x="196" y="40" width="48" height="8" rx="4" />
+            {/* A bank, drawn plainly: a roof and three columns. */}
+            <path class="ln thin" d="M150 78h28M152 78l12-9 12 9M155 82v12M164 82v12M173 82v12M150 97h28" />
+            <rect class="bar" x="190" y="80" width="70" height="8" rx="4" />
+            <path class="ln soft" d="M142 108h156" />
+
+            <g class="pop" style="--at:.05">
+              <rect class="bubble" x="146" y="122" width="112" height="42" rx="14" />
+              <rect class="bar" x="158" y="134" width="74" height="6" rx="3" />
+              <rect class="bar" x="158" y="146" width="50" height="6" rx="3" />
+            </g>
+            <g class="pop" style="--at:.25">
+              <rect class="bubble mine" x="186" y="176" width="108" height="34" rx="14" />
+              <rect class="bar on-acc" x="198" y="190" width="70" height="6" rx="3" />
+            </g>
+            <g class="pop" style="--at:.45">
+              <rect class="bubble" x="146" y="222" width="128" height="56" rx="14" />
+              <rect class="bar" x="158" y="234" width="96" height="6" rx="3" />
+              <rect class="bar" x="158" y="246" width="82" height="6" rx="3" />
+              <rect class="bar" x="158" y="258" width="60" height="6" rx="3" />
+            </g>
+            <g class="pop" style="--at:.65">
+              <rect class="bubble mine" x="206" y="290" width="88" height="34" rx="14" />
+              <rect class="bar on-acc" x="218" y="304" width="52" height="6" rx="3" />
+            </g>
+            <g class="pop" style="--at:.82">
+              <rect class="bubble" x="146" y="336" width="60" height="32" rx="14" />
+              <circle class="dot typing" cx="164" cy="352" r="4" />
+              <circle class="dot typing" cx="176" cy="352" r="4" style="animation-delay:.15s" />
+              <circle class="dot typing" cx="188" cy="352" r="4" style="animation-delay:.3s" />
+            </g>
+
+            {/* The assistant, beside the phone. */}
+            <g class="pop" style="--at:0">
+              <circle class="ln acc" cx="66" cy="143" r="28" />
+              <path class="spark" d="M66 125l5 13 13 5-13 5-5 13-5-13-13-5 13-5z" />
+            </g>
+            <path class="ln acc dashed draw" pathLength="1" d="M94 143h50" style="--at:.02" />
+          </g>
+
+          {/* Expedia Group: one kit, 23 brands, builds 24% faster ───── */}
+          <g class="v" data-station={stopOf('design-system').index} data-fx={stopOf('design-system').fx} data-fy={stopOf('design-system').fy} transform={`translate(${stopOf('design-system').boxX} ${stopOf('design-system').boxY})`}>
+            <rect class="v-card" width={BOX.w} height={BOX.h} rx="18" />
+            <text class="v-tag" x="24" y="38">design system</text>
+            <rect class="ln" x="24" y="52" width="150" height="172" rx="12" />
+            <rect class="fill-acc" x="40" y="70" width="84" height="26" rx="13" />
+            <rect class="ln thin" x="40" y="108" width="46" height="24" rx="12" />
+            <circle class="fill-acc" cx="74" cy="120" r="8" />
+            <rect class="ln thin" x="40" y="144" width="118" height="26" rx="6" />
+            <circle class="ln thin" cx="52" cy="196" r="11" />
+            <rect class="bar" x="72" y="188" width="70" height="6" rx="3" />
+            <rect class="bar" x="72" y="200" width="46" height="6" rx="3" />
+
+            {[66, 99, 132, 165].map((y, i) => (
+              <path class="ln acc thin draw" pathLength="1" d={`M174 138C206 138 206 ${y - 3} 238 ${y - 3}`} style={`--at:${(0.02 + i * 0.04).toFixed(2)}`} />
+            ))}
+            {brandTiles.map((tile) => (
+              <g class="pop" style={`--at:${tile.at.toFixed(3)};--span:.1`}>
+                <rect class="tile" x={tile.x} y={tile.y} width="26" height="26" rx="6" />
+                <rect class="fill-acc" x={tile.x + 6} y={tile.y + 10.5} width="14" height="5" rx="2.5" />
+              </g>
+            ))}
+            <text class="v-num mid" x="240" y="222" data-counter={BRANDS} data-counter-station={stopOf('design-system').index}>{BRANDS}</text>
+            <text class="v-note" x="296" y="222">brands</text>
+
+            <text class="v-note" x="24" y="272">iOS build time</text>
+            <rect class="track" x="24" y="286" width="392" height="16" rx="8" />
+            <rect class="fill-acc shrink" x="24" y="314" width="392" height="16" rx="8" style="--at:.5;--span:.4" />
+            <text class="v-num" x="24" y="386" data-counter="24" data-counter-station={stopOf('design-system').index} data-prefix="−" data-suffix="%">−24%</text>
+          </g>
+
+          {/* App Intents: three shortcuts in Spotlight, 130,000+ events ─ */}
+          <g class="v" data-station={stopOf('app-intents').index} data-fx={stopOf('app-intents').fx} data-fy={stopOf('app-intents').fy} transform={`translate(${stopOf('app-intents').boxX} ${stopOf('app-intents').boxY})`}>
+            <rect class="v-card" width={BOX.w} height={BOX.h} rx="18" />
+            <rect class="ln" x="26" y="26" width="388" height="48" rx="24" />
+            <circle class="ln thin" cx="54" cy="48" r="8" />
+            <path class="ln thin" d="M60 54l7 7" />
+            <text class="v-type" x="80" y="56">expedia</text>
+            <path class="ln acc caret" d="M156 38v22" />
+            {intents.map((intent, i) => (
+              <g class="pop" style={`--at:${(0.08 + i * 0.14).toFixed(2)}`}>
+                <rect class="row" x="26" y={88 + i * 54} width="388" height="44" rx="12" />
+                <rect class="icon-bg" x="36" y={95 + i * 54} width="30" height="30" rx="8" />
+                <path class="ln acc thin" d={intent.icon} transform={`translate(36 ${95 + i * 54})`} />
+                <text class="v-label" x="80" y={116 + i * 54}>{intent.label}</text>
+              </g>
+            ))}
+            <text class="v-num" x="26" y="312" data-counter="130000" data-counter-station={stopOf('app-intents').index} data-suffix="+">130,000+</text>
+            <text class="v-note" x="26" y="338">events · 25 Sep — 7 Oct 2024</text>
+            <rect class="track" x="26" y="356" width="388" height="10" rx="5" />
+            <rect class="fill-acc grow" x="26" y="356" width={(388 * lodgingShare).toFixed(1)} height="10" rx="5" style="--at:.45;--span:.45" />
+            <text class="v-note" x="26" y="390">120,000 from the lodging intent</text>
+          </g>
+
+          {/* AI engineering: agents, a verification loop, a human check ─ */}
+          <g class="v" data-station={stopOf('agents').index} data-fx={stopOf('agents').fx} data-fy={stopOf('agents').fy} transform={`translate(${stopOf('agents').boxX} ${stopOf('agents').boxY})`}>
+            <rect class="v-card" width={BOX.w} height={BOX.h} rx="18" />
+            <text class="v-tag" x="24" y="38">multi-agent</text>
+            {agents.map((agent, i) => (
+              <path class="ln acc thin draw" pathLength="1" d={`M220 96C220 124 ${agent.x} 118 ${agent.x} 146`} style={`--at:${(0.05 + i * 0.06).toFixed(2)}`} />
+            ))}
+            <g class="pop" style="--at:0">
+              <circle class="hub" cx="220" cy="72" r="24" />
+              <path class="spark on-acc-fill" d="M220 58l4 10 10 4-10 4-4 10-4-10-10-4 10-4z" />
+            </g>
+            {agents.map((agent, i) => (
+              <g class="pop" style={`--at:${(0.2 + i * 0.07).toFixed(2)}`}>
+                <rect class="node" x={agent.x - 58} y="146" width="116" height="40" rx="10" />
+                <text class="v-label small" x={agent.x} y="171" text-anchor="middle">{agent.label}</text>
+              </g>
+            ))}
+            {agents.map((agent, i) => (
+              <path class="ln thin draw" pathLength="1" d={`M${agent.x} 186C${agent.x} 220 140 214 140 250`} style={`--at:${(0.42 + i * 0.04).toFixed(2)}`} />
+            ))}
+            <path class="ln acc draw" pathLength="1" d="M140 250a48 48 0 1 1 -34 14" style="--at:.5;--span:.3" />
+            <path class="ln acc pop" d="M94 262l12 2-3 12" style="--at:.78" />
+            <text class="v-label small pop fade" x="140" y="303" text-anchor="middle" style="--at:.6">verify</text>
+            <g class="orbit" style="--at:.8"><circle class="fill-acc" cx="140" cy="250" r="6" /></g>
+
+            <path class="ln thin draw" pathLength="1" d="M188 298h80" style="--at:.72" />
+            <g class="pop" style="--at:.8">
+              <rect class="node" x="268" y="256" width="130" height="84" rx="12" />
+              <circle class="ln thin" cx="333" cy="284" r="10" />
+              <path class="ln thin" d="M314 318a19 19 0 0 1 38 0" />
+            </g>
+            <text class="v-note pop fade" x="333" y="366" text-anchor="middle" style="--at:.8">human checkpoint</text>
+            <g class="pop" style="--at:.9">
+              <circle class="ok-fill" cx="398" cy="256" r="14" />
+              <path class="ln on-ok" d={TICK} transform="translate(398 257)" />
+            </g>
+          </g>
+
+          {/* ML engineering: a market registry, a circuit breaker, an alert */}
+          <g class="v" data-station={stopOf('pipeline').index} data-fx={stopOf('pipeline').fx} data-fy={stopOf('pipeline').fy} transform={`translate(${stopOf('pipeline').boxX} ${stopOf('pipeline').boxY})`}>
+            <rect class="v-card" width={BOX.w} height={BOX.h} rx="18" />
+            <rect class="ln" x="22" y="26" width="150" height="206" rx="10" />
+            <text class="v-note" x="36" y="52">markets.yaml</text>
+            <path class="ln soft" d="M22 64h150" />
+            {[86, 112, 138, 164].map((y) => (
+              <>
+                <path class="ln thin" d={`M38 ${y}h8`} />
+                <rect class="bar" x="56" y={y - 4} width={y % 3 === 0 ? 74 : 58} height="8" rx="4" />
+              </>
+            ))}
+            <g class="pop" style="--at:.4">
+              <rect class="icon-bg" x="30" y="186" width="134" height="28" rx="6" />
+              <path class="ln acc thin" d="M38 200h8M42 196v8" />
+              <rect class="fill-acc" x="56" y="196" width="66" height="8" rx="4" />
+            </g>
+
+            <path class="ln thin draw" pathLength="1" d="M172 130h44" style="--at:.05" />
+            <rect class="ln soft" x="206" y="100" width="112" height="60" rx="12" />
+            <circle class="dot" cx="226" cy="130" r="6" />
+            <circle class="dot" cx="298" cy="130" r="6" />
+            <path class="ln acc arm" d="M226 130h72" style="--at:.1;--span:.3" />
+            <text class="v-note" x="262" y="184" text-anchor="middle">circuit breaker</text>
+
+            {marketY.map((y, i) => (
+              <>
+                <path class="ln thin draw" pathLength="1" d={`M318 130C356 130 356 ${y} 394 ${y}`} style={`--at:${(0.32 + i * 0.04).toFixed(2)}`} />
+                <circle class="dot pop" cx="402" cy={y} r="7" style={`--at:${(0.4 + i * 0.04).toFixed(2)}`} />
+              </>
+            ))}
+            <path class="ln acc draw" pathLength="1" d="M318 130C356 130 356 198 394 198" style="--at:.5" />
+            <circle class="fill-acc pop" cx="402" cy="198" r="7" style="--at:.62" />
+
+            <rect class="track band" x="22" y="296" width="396" height="44" rx="6" />
+            <path class="ln draw" pathLength="1" d="M22 322l36-6 36 8 36-10 36 6 36-4 30-52 30 56 36-8 36 6 36-4 28 4" style="--at:.55;--span:.4" />
+            <g class="pop" style="--at:.88">
+              <circle class="fill-acc" cx="268" cy="258" r="14" />
+              <path class="ln on-acc-ln" d="M268 250v9M268 265v.5" />
+            </g>
+            <text class="v-note" x="22" y="378">daily volume</text>
+            <text class="v-note acc-text pop fade" x="292" y="263" style="--at:.88">alert</text>
+          </g>
+
+          {/* Open source: CyclOps and AdoptAheadOS ──────────────────── */}
+          <g class="v" data-station={stopOf('open-source').index} data-fx={stopOf('open-source').fx} data-fy={stopOf('open-source').fy} transform={`translate(${stopOf('open-source').boxX} ${stopOf('open-source').boxY})`}>
+            <rect class="v-card" width={BOX.w} height={BOX.h} rx="18" />
+            <text class="v-tag" x="24" y="38">cyclops</text>
+            <path class="ln soft" d="M60 92h270" />
+            {[60, 150].map((x) => (
+              <>
+                <circle class="ok-fill" cx={x} cy="92" r="20" />
+                <path class="ln on-ok" d={TICK} transform={`translate(${x} 93)`} />
+              </>
+            ))}
+            {/* The failing step: red, then green once the agent's loop has run. */}
+            <circle class="fail-fill" cx="240" cy="92" r="20" />
+            <path class="ln on-ok" d={CROSS} transform="translate(240 92)" />
+            <g class="pop fade" style="--at:.62;--span:.12">
+              <circle class="ok-fill" cx="240" cy="92" r="20" />
+              <path class="ln on-ok" d={TICK} transform="translate(240 93)" />
+            </g>
+            <circle class="pending" cx="330" cy="92" r="20" />
+            <g class="pop" style="--at:.8;--span:.12">
+              <circle class="ok-fill" cx="330" cy="92" r="20" />
+              <path class="ln on-ok" d={TICK} transform="translate(330 93)" />
+            </g>
+            <path class="ln acc draw" pathLength="1" d="M228 114C204 136 204 150 222 162" style="--at:.15;--span:.2" />
+            <rect class="node" x="196" y="154" width="88" height="36" rx="10" />
+            <text class="v-label small" x="240" y="177" text-anchor="middle">agent</text>
+            <path class="ln acc draw" pathLength="1" d="M258 162C276 150 276 136 252 114" style="--at:.38;--span:.2" />
+            <path class="ln acc pop" d="M262 112l-10 2 2 10" style="--at:.56" />
+
+            <path class="ln soft" d="M24 218h392" />
+            <text class="v-tag" x="24" y="252">AdoptAheadOS</text>
+            <rect class="ln" x="24" y="270" width="112" height="112" rx="10" />
+            <path class="ln soft" d="M24 298h112" />
+            <path class="ln thin" d="M52 262v16M108 262v16" />
+            {[0, 1, 2].map((row) =>
+              [0, 1, 2, 3].map((col) => <circle class="dot faint" cx={45 + col * 23.5} cy={318 + row * 22} r="3.5" />),
+            )}
+            <circle class="ln acc pop" cx="92" cy="340" r="11" style="--at:.3" />
+            <path class="ln acc dashed draw" pathLength="1" d="M136 326h56" style="--at:.45" />
+            <rect class="ln" x="192" y="270" width="224" height="112" rx="10" />
+            <g class="pop fade" style="--at:.62">
+              <rect class="icon-bg" x="200" y="316" width="208" height="22" rx="5" />
+            </g>
+            {[
+              { y: 290, w: 120, x: 208 },
+              { y: 308, w: 90, x: 222 },
+              { y: 327, w: 136, x: 222 },
+              { y: 346, w: 70, x: 222 },
+              { y: 364, w: 40, x: 208 },
+            ].map((row) => <rect class="bar" x={row.x} y={row.y - 4} width={row.w} height="7" rx="3.5" />)}
+            <g class="pop" style="--at:.72">
+              <circle class="fill-acc" cx="392" cy="327" r="9" />
+              <path class="ln on-acc-ln thin" d="M392 322v6M392 332v.5" />
+            </g>
+          </g>
+        </g>
+      </svg>
+      <div class="journey-scrim"></div>
+    </div>
+
+    <div class="shell journey-beats">
+      {/* The opening view. */}
+      <div class="beat beat-intro is-on" data-beat data-when="Start">
+        <p class="hero-role" data-reveal>
+          <span>{site.role}</span>
+          {!isTodo(site.location) && <span>{site.location}</span>}
+          {site.status && <span class="status">{site.status}</span>}
+        </p>
+
+        <h1 class="hero-name">
+          <span data-reveal style="--reveal-delay:80ms" class="block">{first}</span>
+          <span data-reveal style="--reveal-delay:180ms" class="block"><em>{surname}</em></span>
+        </h1>
+
+        {site.tagline && !isTodo(site.tagline) && (
+          <p class="hero-tagline" data-reveal style="--reveal-delay:240ms">{site.tagline}</p>
+        )}
+
+        {intro.slice(0, 1).map((paragraph) => (
+          <p class="hero-lede" data-reveal style="--reveal-delay:340ms">
+            {inlineLinks(paragraph).map((part) =>
+              typeof part === 'string' ? (
+                part
+              ) : (
+                <a class="lede-link" href={part.href} target="_blank" rel="noopener">{part.label}</a>
+              ),
+            )}
+          </p>
+        ))}
+
+        <div class="hero-actions" data-stagger="80">
+          <a class="btn btn-primary" href="#work" data-reveal>
+            See the work
+            <span class="arrow" aria-hidden="true">→</span>
+          </a>
+          {!isTodo(social.email) && (
+            <a class="btn" href={`mailto:${social.email}`} data-reveal>
+              Email me
+              <span class="arrow" aria-hidden="true">↗</span>
+            </a>
+          )}
+          <a class="btn" href={`https://github.com/${social.github}`} data-reveal rel="me noopener" target="_blank">
+            GitHub
+            <span class="arrow" aria-hidden="true">↗</span>
+          </a>
+          {!isTodo(social.linkedin) && (
+            <a class="btn" href={`https://www.linkedin.com/in/${social.linkedin}`} data-reveal rel="me noopener" target="_blank">
+              LinkedIn
+              <span class="arrow" aria-hidden="true">↗</span>
+            </a>
+          )}
+        </div>
+      </div>
+
+      {stops.map((stop) => (
+        <article class="beat" data-beat data-when={stop.when}>
+          <p class="beat-meta">
+            <span class="beat-when">{stop.when}</span>
+            <span>{stop.where}</span>
+          </p>
+          <h2 class="beat-title">{stop.title}</h2>
+          <p class="beat-text">
+            {inlineLinks(stop.text).map((part) =>
+              typeof part === 'string' ? (
+                part
+              ) : (
+                <a class="lede-link" href={part.href} target="_blank" rel="noopener">{part.label}</a>
+              ),
+            )}
+          </p>
+        </article>
+      ))}
+
+      {/* The closing view: the whole graph again, and what comes next. */}
+      <article class="beat" data-beat data-when="Now">
+        <p class="beat-meta">
+          <span class="beat-when">Now</span>
+          <span>{now[0].tag}</span>
+        </p>
+        <p class="beat-text beat-lead">{now[0].text}.</p>
+        <div class="hero-actions">
+          <a class="btn btn-primary" href="#work">
+            See the work
+            <span class="arrow" aria-hidden="true">→</span>
+          </a>
+          {!isTodo(social.email) && (
+            <a class="btn" href={`mailto:${social.email}`}>
+              Email me
+              <span class="arrow" aria-hidden="true">↗</span>
+            </a>
+          )}
+        </div>
+      </article>
+    </div>
+
+    <div class="shell journey-foot">
+      <div class="journey-progress">
+        <span class="journey-label" data-journey-label>Start</span>
+        <div class="journey-ticks">
+          <button class="tick is-current" type="button" data-tick aria-label="Go to the start"><i></i></button>
+          {stops.map((stop) => (
+            <button class="tick" type="button" data-tick aria-label={`Go to ${stop.when}: ${stop.title}`}><i></i></button>
+          ))}
+          <button class="tick" type="button" data-tick aria-label="Go to now"><i></i></button>
+        </div>
+      </div>
+      <a class="journey-skip" href="#work">Skip to the work <span aria-hidden="true">↓</span></a>
+    </div>
+  </div>
+</section>
+
+<script>
+  import { initJourney } from '../scripts/journey.ts';
+
+  initJourney();
+</script>
+
+<style>
+  .journey {
+    --ok: #74c093;
+    --fail: #d9705f;
+    position: relative;
+    /* One screen to rest on, then most of a screen of scrolling per stop. */
+    height: calc(100svh + var(--stops) * 78vh);
+  }
+
+  :global(:root[data-theme='light']) .journey {
+    --ok: #3d8a5f;
+    --fail: #b8493a;
+  }
+
+  .journey-pin {
+    position: sticky;
+    top: 0;
+    height: 100svh;
+    overflow: clip;
+    display: grid;
+    grid-template-rows: minmax(0, 1fr) auto;
+  }
+
+  /* ── The scene ───────────────────────────────────────────────────────── */
+
+  .journey-scene {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    transition: opacity 0.8s var(--ease-out);
+  }
+
+  .journey.is-ready .journey-scene {
+    opacity: 1;
+  }
+
+  .journey-svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+    max-width: none;
+  }
+
+  /* Keeps the caption readable where the graph runs behind it. */
+  .journey-scrim {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: linear-gradient(0deg, var(--bg) 0, var(--bg) 46%, transparent 58%);
+    transition: opacity 0.5s var(--ease-out);
+  }
+
+  .journey.is-far .journey-scrim {
+    opacity: 0;
+  }
+
+  @media (min-width: 900px) {
+    .journey-scrim {
+      background: linear-gradient(90deg, var(--bg) 0, var(--bg) 40%, transparent 52%);
+    }
+  }
+
+  /* Lines ------------------------------------------------------------------ */
+
+  .lanes-ghost path,
+  .lanes-ink path,
+  .now-rule,
+  .now-arrow {
+    fill: none;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  .lanes-ghost path {
+    stroke: var(--hairline-strong);
+    stroke-width: calc(2px * var(--inv, 1));
+    stroke-dasharray: calc(2px * var(--inv, 1)) calc(7px * var(--inv, 1));
+  }
+
+  .lanes-ink path {
+    stroke: var(--accent);
+    stroke-width: calc(3px * var(--inv, 1));
+    stroke-dasharray: 1;
+    stroke-dashoffset: 1;
+    visibility: hidden;
+  }
+
+  .lane-labels text,
+  .commit-year,
+  .now-text {
+    font-family: var(--font-mono);
+    font-size: 19px;
+    letter-spacing: 0.08em;
+    fill: var(--fg-faint);
+    transition: opacity 0.4s var(--ease-out);
+  }
+
+  .commit-year {
+    fill: var(--fg-muted);
+  }
+
+  .journey.is-far .lane-labels text,
+  .journey.is-far .commit-year,
+  .journey.is-far .now-text {
+    opacity: 0;
+  }
+
+  .now-rule {
+    stroke: var(--hairline-strong);
+    stroke-width: calc(1px * var(--inv, 1));
+  }
+
+  .now-arrow {
+    stroke: var(--hairline-strong);
+    stroke-width: calc(3px * var(--inv, 1));
+    transition: stroke 0.5s var(--ease-out);
+  }
+
+  .journey.is-now .now-arrow {
+    stroke: var(--accent);
+  }
+
+  .now-end {
+    fill: var(--bg);
+    stroke: var(--hairline-strong);
+    stroke-width: calc(2px * var(--inv, 1));
+  }
+
+  /* Stops ------------------------------------------------------------------ */
+
+  .commit-stem {
+    fill: none;
+    stroke: var(--hairline-strong);
+    stroke-width: 2;
+  }
+
+  .commit-dot {
+    transform: scale(var(--dk, 1));
+  }
+
+  .commit-ring {
+    fill: var(--bg);
+    stroke: var(--hairline-strong);
+    stroke-width: 3;
+    transition: stroke 0.4s var(--ease-out);
+  }
+
+  .commit-core {
+    fill: var(--hairline-strong);
+    transition: fill 0.4s var(--ease-out);
+  }
+
+  .commit.is-on .commit-ring {
+    stroke: var(--accent);
+  }
+
+  .commit.is-on .commit-core {
+    fill: var(--accent);
+  }
+
+  /* Drawings ---------------------------------------------------------------- */
+
+  .v {
+    --u: 0;
+    opacity: 0.45;
+    transition: opacity 0.6s var(--ease-out);
+  }
+
+  .v.is-on,
+  .journey.is-far .v {
+    opacity: 1;
+  }
+
+  .v-card {
+    fill: var(--bg-raised);
+    stroke: var(--hairline-strong);
+    stroke-width: 1.5;
+  }
+
+  .ln {
+    fill: none;
+    stroke: var(--fg);
+    stroke-width: 2.5;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  .ln.thin {
+    stroke-width: 2;
+  }
+
+  .ln.soft {
+    stroke: var(--hairline-strong);
+    stroke-width: 2;
+  }
+
+  .ln.acc {
+    stroke: var(--accent);
+  }
+
+  .ln.dashed {
+    stroke-dasharray: 0.06 0.08;
+  }
+
+  .ln.on-ok,
+  .ln.on-acc-ln {
+    stroke: #fff;
+    stroke-width: 3;
+  }
+
+  .phone,
+  .cell,
+  .bubble,
+  .row,
+  .node,
+  .tile {
+    fill: var(--bg);
+    stroke: var(--hairline-strong);
+    stroke-width: 1.5;
+  }
+
+  .phone {
+    stroke: var(--fg);
+    stroke-width: 2.5;
+  }
+
+  .cell {
+    fill: var(--accent-soft);
+    stroke: var(--accent);
+  }
+
+  .bubble.mine,
+  .fill-acc,
+  .hub,
+  .spark {
+    fill: var(--accent);
+    stroke: none;
+  }
+
+  .spark.on-acc-fill,
+  .bar.on-acc {
+    fill: #fff;
+  }
+
+  .bar,
+  .dot {
+    fill: var(--fg-faint);
+  }
+
+  .dot.faint,
+  .track {
+    fill: var(--hairline-strong);
+  }
+
+  .track.band,
+  .icon-bg {
+    fill: var(--accent-soft);
+  }
+
+  .ok-fill {
+    fill: var(--ok);
+  }
+
+  .fail-fill {
+    fill: var(--fail);
+  }
+
+  .pending {
+    fill: var(--bg);
+    stroke: var(--hairline-strong);
+    stroke-width: 2;
+    stroke-dasharray: 4 5;
+  }
+
+  .v-tag,
+  .v-note,
+  .v-label,
+  .v-type {
+    font-family: var(--font-mono);
+    font-size: 14px;
+    fill: var(--fg-muted);
+  }
+
+  .v-tag {
+    fill: var(--accent-ink);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    font-size: 13px;
+  }
+
+  .v-label,
+  .v-type {
+    font-family: var(--font-body);
+    font-size: 16px;
+    fill: var(--fg);
+  }
+
+  .v-type {
+    font-size: 19px;
+  }
+
+  .v-label.small {
+    font-family: var(--font-mono);
+    font-size: 13px;
+  }
+
+  .acc-text {
+    fill: var(--accent-ink);
+  }
+
+  .v-num {
+    font-family: var(--font-display);
+    font-size: 58px;
+    fill: var(--fg);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .v-num.mid {
+    font-size: 44px;
+  }
+
+  /* Labels wait for their drawing rather than sitting on an empty card. */
+  .v-note,
+  .v-label,
+  .v-num,
+  .v-type {
+    opacity: clamp(0, calc(var(--u) * 6), 1);
+  }
+
+  /*
+   * How far a part has played: 0 before its turn, 1 once it has finished.
+   * `--u` is the whole drawing's progress, set from the scroll position;
+   * `--at` is when this part starts and `--span` how long it takes.
+   */
+  .pop,
+  .draw,
+  .grow,
+  .shrink,
+  .arm,
+  .orbit {
+    --k: clamp(0, calc((var(--u) - var(--at, 0)) / var(--span, 0.16)), 1);
+  }
+
+  .pop {
+    opacity: var(--k);
+    transform: scale(calc(0.7 + 0.3 * var(--k)));
+    transform-box: fill-box;
+    transform-origin: center;
+  }
+
+  .pop.fade {
+    transform: none;
+  }
+
+  text.pop {
+    opacity: var(--k);
+  }
+
+  .draw {
+    stroke-dasharray: 1;
+    stroke-dashoffset: calc(1 - var(--k));
+    opacity: clamp(0, calc(var(--k) * 40), 1);
+  }
+
+  .draw.dashed {
+    stroke-dasharray: 0.06 0.08;
+    stroke-dashoffset: 0;
+    opacity: var(--k);
+  }
+
+  .grow {
+    transform: scaleX(var(--k));
+    transform-box: fill-box;
+    transform-origin: left center;
+  }
+
+  /* The build-time bar: full width before, 24% shorter after. */
+  .shrink {
+    transform: scaleX(calc(1 - 0.24 * var(--k)));
+    transform-box: fill-box;
+    transform-origin: left center;
+  }
+
+  /* The circuit breaker's switch: open until its turn, then closed. */
+  .arm {
+    transform: rotate(calc(-30deg * (1 - var(--k))));
+    transform-box: fill-box;
+    transform-origin: left center;
+  }
+
+  .orbit {
+    transform-origin: 140px 298px;
+    opacity: 0;
+  }
+
+  .v.is-on .orbit {
+    opacity: var(--k);
+    animation: orbit 3.2s linear infinite;
+  }
+
+  .v.is-on .typing {
+    animation: typing 1.1s var(--ease-in-out) infinite;
+  }
+
+  .v.is-on .caret {
+    animation: caret 1.1s steps(1) infinite;
+  }
+
+  @keyframes orbit {
+    to {
+      transform: rotate(360deg);
+    }
+  }
+
+  @keyframes typing {
+    0%,
+    60%,
+    100% {
+      opacity: 0.35;
+    }
+    30% {
+      opacity: 1;
+    }
+  }
+
+  @keyframes caret {
+    50% {
+      opacity: 0;
+    }
+  }
+
+  /* ── Captions ────────────────────────────────────────────────────────── */
+
+  .journey-beats {
+    position: relative;
+    z-index: 2;
+    display: grid;
+    align-items: end;
+    padding-top: calc(var(--nav-h) + 1rem);
+    padding-bottom: 1.25rem;
+    min-height: 0;
+    pointer-events: none;
+  }
+
+  .beat {
+    grid-area: 1 / 1;
+    opacity: 0;
+    transform: translate3d(0, 1.1rem, 0);
+    transition: opacity 0.5s var(--ease-out), transform 0.5s var(--ease-out);
+    pointer-events: none;
+  }
+
+  .beat.is-on {
+    opacity: 1;
+    transform: none;
+    pointer-events: auto;
+  }
+
+  @media (min-width: 900px) {
+    .journey-beats {
+      align-items: center;
+    }
+
+    .beat {
+      max-width: min(33rem, 42vw);
+    }
+  }
+
+  .block {
+    display: block;
+  }
+
+  .hero-role span + span::before {
+    content: '·';
+    margin-right: 0.75rem;
+    color: var(--fg-faint);
+  }
+
+  .hero-role .status {
+    color: var(--accent);
+  }
+
+  .beat-intro .hero-lede {
+    font-size: var(--step-0);
+    max-width: 44ch;
+  }
+
+  .beat-meta {
+    font-family: var(--font-mono);
+    font-size: var(--step--1);
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--fg-muted);
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem 0.75rem;
+    margin-bottom: 1rem;
+  }
+
+  .beat-meta span + span::before {
+    content: '·';
+    margin-right: 0.75rem;
+    color: var(--fg-faint);
+  }
+
+  .beat-when {
+    color: var(--accent-ink);
+  }
+
+  .beat-title {
+    font-size: var(--step-3);
+    margin-bottom: 1.1rem;
+  }
+
+  .beat-text {
+    color: var(--fg-muted);
+    font-size: var(--step-0);
+    line-height: 1.6;
+    max-width: 46ch;
+  }
+
+  .beat-lead {
+    font-family: var(--font-display);
+    font-size: var(--step-2);
+    line-height: 1.25;
+    color: var(--fg);
+    max-width: 30ch;
+  }
+
+  .beat .hero-actions {
+    margin-top: 1.75rem;
+  }
+
+  /* Small screens: the drawing takes the top, the caption the bottom. */
+  @media (max-width: 899px) {
+    .beat-intro .hero-role {
+      margin-bottom: 1rem;
+    }
+
+    .beat-intro .hero-name {
+      margin-bottom: 1rem;
+    }
+
+    .beat-intro .hero-actions {
+      margin-top: 1.25rem;
+      gap: 0.5rem;
+    }
+
+    .beat-title {
+      font-size: var(--step-2);
+      margin-bottom: 0.75rem;
+    }
+
+    .beat-meta {
+      margin-bottom: 0.6rem;
+    }
+
+    .beat-text {
+      font-size: 0.95rem;
+      line-height: 1.55;
+    }
+
+    .beat-lead {
+      font-size: var(--step-1);
+      line-height: 1.3;
+      max-width: none;
+    }
+  }
+
+  /* ── Progress ────────────────────────────────────────────────────────── */
+
+  .journey-foot {
+    position: relative;
+    z-index: 2;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding-block: 0.5rem 1.1rem;
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--fg-faint);
+  }
+
+  .journey-progress {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    min-width: 0;
+  }
+
+  .journey-label {
+    min-width: 14em;
+    color: var(--fg-muted);
+    white-space: nowrap;
+  }
+
+  .journey-ticks {
+    display: flex;
+  }
+
+  .tick {
+    padding: 0.7rem 0.2rem;
+  }
+
+  .tick i {
+    display: block;
+    width: clamp(0.9rem, 2.2vw, 1.75rem);
+    height: 2px;
+    border-radius: 1px;
+    background: var(--hairline-strong);
+    transition: background-color 0.3s var(--ease-out), transform 0.3s var(--ease-out);
+  }
+
+  .tick.is-done i {
+    background: var(--accent-glow);
+  }
+
+  .tick.is-current i,
+  .tick:hover i {
+    background: var(--accent);
+    transform: scaleY(2);
+  }
+
+  .journey-skip {
+    white-space: nowrap;
+    padding-block: 0.5rem;
+    transition: color 0.3s var(--ease-out);
+  }
+
+  .journey-skip:hover {
+    color: var(--accent);
+  }
+
+  @media (max-width: 599px) {
+    .journey-label {
+      display: none;
+    }
+  }
+
+  /* ── Without JavaScript: every caption, in order, no pinning ─────────── */
+
+  :global(.no-js) .journey {
+    height: auto;
+  }
+
+  :global(.no-js) .journey-pin {
+    position: static;
+    height: auto;
+    display: block;
+  }
+
+  :global(.no-js) .journey-scene,
+  :global(.no-js) .journey-foot {
+    display: none;
+  }
+
+  :global(.no-js) .journey-beats {
+    display: block;
+    padding-bottom: var(--section-gap);
+  }
+
+  :global(.no-js) .beat {
+    opacity: 1;
+    transform: none;
+    pointer-events: auto;
+    margin-top: 4rem;
+  }
+</style>

@@ -1,11 +1,11 @@
 ---
 /**
- * The full activity view. The dashboard on the first screen is the glance;
- * this is the whole picture — what I've chosen to work on, then every recent
- * event across every repository, mine or not.
+ * The full activity view: what I've chosen to work on, the year's numbers,
+ * then every recent event across every repository, mine or not.
  */
 import Section from './Section.astro';
 import Timeline from './Timeline.astro';
+import Dashboard from './Dashboard.astro';
 import Todo from './Todo.astro';
 import { now } from '../data/profile';
 import { github, isTodo, relativeTime, plural } from '../lib/content';
@@ -27,6 +27,10 @@ const externalCount = activity.filter((item) => item.external).length;
         <p class="now-text">{isTodo(item.text) ? <Todo value={item.text} /> : item.text}</p>
       </div>
     ))}
+  </div>
+
+  <div class="now-dash">
+    <Dashboard limit={0} showProjects={false} />
   </div>
 
   {projects.length > 0 && (
@@ -66,6 +70,11 @@ const externalCount = activity.filter((item) => item.external).length;
 </Section>
 
 <style>
+  .now-dash {
+    margin-top: 3rem;
+    max-width: 34rem;
+  }
+
   .block-label {
     font-family: var(--font-mono);
     font-size: 0.72rem;

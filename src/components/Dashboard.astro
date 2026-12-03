@@ -13,13 +13,15 @@ import { github, dashboardStats, relativeTime, plural } from '../lib/content';
 interface Props {
   /** How many timeline entries to show. */
   limit?: number;
+  /** The "working on" rows. Off where the page already lists repositories. */
+  showProjects?: boolean;
 }
 
-const { limit = 5 } = Astro.props;
+const { limit = 5, showProjects = true } = Astro.props;
 
 const stats = dashboardStats();
 const timeline = github.activity.slice(0, limit);
-const projects = github.projects.slice(0, 3);
+const projects = showProjects ? github.projects.slice(0, 3) : [];
 const contributions = github.contributions;
 const synced = github.fetchedAt;
 
@@ -122,9 +124,11 @@ contributions?.days.forEach((day, index) => {
     </div>
   )}
 
-  <a class="dash-more" href="#now">
-    Full activity <span aria-hidden="true">↓</span>
-  </a>
+  {(timeline.length > 0 || projects.length > 0) && (
+    <a class="dash-more" href="#now">
+      Full activity <span aria-hidden="true">↓</span>
+    </a>
+  )}
 </aside>
 
 <style>

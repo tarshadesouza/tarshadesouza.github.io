@@ -136,6 +136,85 @@ export const intro = [
   'My two most recent builds are open source. [CyclOps](https://tarshadesouza.github.io/cyclops/) reads a failing CI build, explains it in plain language, and fixes it with a coding agent that loops until the build is green. [AdoptAheadOS](https://tarshadesouza.github.io/AdoptAheadOS/) watches Apple’s developer news for SDK deadlines and API deprecations, then scans a Swift codebase in CI to flag what will break before the cut-off.',
 ];
 
+/* ── The journey ─────────────────────────────────────────────────────────── */
+
+/**
+ * The stops on the scroll-through journey at the top of the page, oldest
+ * first. Each one pairs a short caption with a drawing; `art` picks the
+ * drawing and where it sits on the branch graph, so the order here has to
+ * stay oldest-to-newest. The numbers inside the drawings (23 brands, 24%,
+ * 130,000+) are drawn in src/components/Journey.astro — change them there if
+ * the facts in `experience` below change.
+ *
+ * `mark` is the short date printed beside the stop on the graph. `text` takes
+ * the same [label](url) links as the intro.
+ */
+export const journey: {
+  art: 'biomed' | 'assistant' | 'design-system' | 'app-intents' | 'agents' | 'pipeline' | 'open-source';
+  mark: string;
+  when: string;
+  where: string;
+  title: string;
+  text: string;
+}[] = [
+  {
+    art: 'biomed',
+    mark: '2014',
+    when: '2014 — 2017',
+    where: 'Cumberland University',
+    title: 'Biomedical Science',
+    text: 'Studied Biomedical Science at Cumberland University.',
+  },
+  {
+    art: 'assistant',
+    mark: '2017',
+    when: '2017 — 2019',
+    where: 'Banco Santander',
+    title: 'A virtual assistant in a banking app',
+    text: 'Software Engineer, via consultancy. Customer-facing features in a large-scale, regulated banking app, including a conversational virtual assistant.',
+  },
+  {
+    art: 'design-system',
+    mark: 'Dec 2020',
+    when: 'Dec 2020 — Present',
+    where: 'Expedia Group',
+    title: 'The design system 23 brands build on',
+    text: 'Senior Software Engineer on the Design Systems Platform. Cut iOS build times by 24% through modularisation and tooling, and built server-driven login flows that ship across 23 brands without waiting for an app release.',
+  },
+  {
+    art: 'app-intents',
+    mark: '2024',
+    when: '2024',
+    where: 'Expedia Group',
+    title: 'App Intents with live data',
+    text: 'Built in a five-day hackathon and taken to production. 130,000+ events between 25 September and 7 October 2024, 120,000 of them from the lodging intent. Still shipping in the Expedia app.',
+  },
+  {
+    art: 'agents',
+    mark: '2024',
+    when: '2024 — Present',
+    where: 'AI engineering',
+    title: 'Multi-agent systems',
+    text: 'Multi-agent systems (Claude, Codex) for design-to-code generation from Figma, autonomous debugging and self-healing CI — agent-driven fixes gated by verification loops and human-in-the-loop checkpoints.',
+  },
+  {
+    art: 'pipeline',
+    mark: 'Feb 2026',
+    when: 'Feb — Aug 2026',
+    where: 'ML engineering',
+    title: 'Six months on the marketing ML team',
+    text: 'Moved a production PySpark circuit breaker from hardcoded brand logic to a config-driven market registry. New markets onboard through a YAML change with zero code changes, and a skewed day or a late backfill raises an alert.',
+  },
+  {
+    art: 'open-source',
+    mark: '2026',
+    when: '2026',
+    where: 'Open source',
+    title: 'CyclOps and AdoptAheadOS',
+    text: '[CyclOps](https://tarshadesouza.github.io/cyclops/) reads a failing CI build, explains it in plain language, and fixes it with a coding agent that loops until the build is green. [AdoptAheadOS](https://tarshadesouza.github.io/AdoptAheadOS/) watches Apple’s developer news for SDK deadlines and scans a Swift codebase in CI to flag what will break.',
+  },
+];
+
 /* ── Projects ────────────────────────────────────────────────────────────── */
 
 /**
