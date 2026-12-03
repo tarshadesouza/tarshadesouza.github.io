@@ -53,6 +53,8 @@ const place: Record<Art, { x: number; y: number; hue: string; below?: boolean; c
   branch: { x: 0, y: 0, hue: 'var(--hue-green)', camera: '600,1730,0.78' },
   writing: { x: 3040, y: OSS, hue: 'var(--hue-amber)', below: true },
   'open-source': { x: 5680, y: OSS, hue: 'var(--hue-green)', below: true },
+  /** Not a stop on a line: the camera rests on the photo at the far end. */
+  thanks: { x: 0, y: 0, hue: 'var(--hue-amber)', camera: '6560,1280,0.78' },
 };
 
 const stops = journey.map((stop, i) => {
@@ -147,7 +149,7 @@ const nowArrows = [
 ];
 
 /** The whole graph, for the opening and closing views: centre, then size. */
-const overview = [3220, 1290, 6360, 2420];
+const overview = [3400, 1290, 6760, 2420];
 
 /* ── Pieces of the drawings that are easier to compute than to type ──────── */
 
@@ -450,10 +452,17 @@ const beatsTotal = stops.length + 2;
             </g>
 
             <rect class="v-card" width={BOX.w} height={BOX.h} rx="18" />
-            <text class="v-tag" x="24" y="38">design system</text>
-            {/* A globe: the brands are travel brands. */}
-            <circle class="ln acc thin" cx="402" cy="33" r="12" />
-            <path class="ln acc thin" d="M390 33h24M402 21c-7 7-7 17 0 24M402 21c7 7 7 17 0 24" />
+            {/* The EGDS 2 wordmark, as supplied; the letters take the text colour. */}
+            <g class="egds-logo" transform="translate(24 20) scale(0.128)">
+              <path d="M956.582 120.403C941.686 124.394 938.848 134.922 939.292 139.688H1020.42C1024.09 139.688 1027.07 142.665 1027.07 146.338V168.947C1027.07 172.62 1024.09 175.597 1020.42 175.597H908.47C905.441 175.597 903.005 173.082 902.99 170.053C902.905 153.048 901.032 123.512 914.687 105.108C929.982 84.4931 961.902 85.1581 980.522 75.8482C999.142 66.5383 993.157 34.6186 968.552 34.6186C952.625 34.6186 946.073 47.3894 944.035 57.4311C943.316 60.9727 940.395 63.8783 936.782 63.8783H913.357C909.685 63.8783 906.677 60.8947 906.975 57.2342C909.55 25.6319 930.7 0.0389404 969.882 0.0389404C1011.78 0.0389404 1042.37 45.9235 1025.08 79.1732C1007.79 112.423 975.201 115.414 956.582 120.403Z" />
+              <path d="M487.034 0C518.986 0 546.497 14.5923 561.532 38.6813C563.503 41.8387 562.117 45.9143 558.769 47.5392L537.177 58.0181C533.942 59.5881 530.083 58.2666 528.027 55.3165C518.929 42.2636 504.393 34.9746 486.788 34.9745C457.478 34.9745 434.325 59.1126 434.325 89.4079C434.325 119.703 457.478 144.086 487.034 144.087C509.94 144.087 527.921 130.54 532.355 110.836H489.004C485.332 110.835 482.354 107.858 482.354 104.186V86.4518C482.354 82.7794 485.332 79.8021 489.004 79.8018H565.359C569.031 79.8018 572.009 82.7792 572.009 86.4518V93.5952C572.009 141.624 536.049 178.816 486.788 178.816C436.542 178.816 396.888 138.668 396.888 89.4079C396.888 40.1475 437.527 0.000345646 487.034 0Z" />
+              <path d="M797.59 0C821.153 5.45695e-05 842.007 11.8808 853.441 31.8067C855.149 34.7833 853.936 38.501 850.962 40.2139L831.807 51.2474C828.391 53.2146 824.068 51.7549 821.924 48.4471C816.531 40.1245 808.624 34.2356 798.329 34.2355C786.999 34.2355 779.117 40.3937 779.117 49.5069C779.117 57.6348 785.274 62.5611 795.865 66.5019L818.278 75.1222C845.864 85.4668 859.165 101.23 859.165 124.382C859.165 158.865 830.348 178.816 798.329 178.816C771.706 178.816 748.077 165.771 736.21 141.874C734.707 138.846 736.048 135.248 739.029 133.653L759.019 122.961C762.514 121.092 766.82 122.713 768.86 126.111C775.465 137.118 786.185 144.087 798.821 144.087C810.89 144.087 820.988 137.93 820.988 126.846C820.988 118.472 815.323 112.807 803.008 108.373L782.318 100.984C757.196 91.871 741.186 76.6002 741.186 51.724C741.186 20.4436 765.078 0 797.59 0Z" />
+              <path d="M383.427 3.20288C387.1 3.20288 390.077 6.18016 390.077 9.85281V30.0507C390.077 33.7231 387.1 36.7006 383.427 36.7006H325.546V71.6751H377.763C381.435 71.6754 384.413 74.6526 384.413 78.3251V97.5371C384.413 101.21 381.435 104.187 377.763 104.187H325.546V142.118H383.919C387.592 142.118 390.569 145.095 390.569 148.768V168.965C390.569 172.638 387.593 175.615 383.921 175.615H295.251C291.578 175.615 288.601 172.638 288.601 168.965V9.85281C288.601 6.18016 291.578 3.20288 295.251 3.20288H383.427Z" />
+              <path fill-rule="evenodd" clip-rule="evenodd" d="M644.988 3.20288C693.263 3.20321 732.671 40.8877 732.671 89.4091C732.671 137.93 693.263 175.615 644.988 175.615H593.264C589.591 175.615 586.614 172.638 586.614 168.965V9.85281C586.614 6.18016 589.591 3.20288 593.264 3.20288H644.988ZM623.559 140.886H644.002C672.573 140.886 694.74 117.98 694.74 89.4091C694.74 60.838 672.573 37.9319 644.002 37.9319H623.559V140.886Z" />
+              <path d="M0 9.34629C0 4.20457 4.16819 0.036377 9.30991 0.036377H68.3632C73.2601 0.036377 77.9599 1.96546 81.4446 5.40581L158.208 81.1903C161.9 84.8355 161.9 90.7955 158.208 94.4407L81.4446 170.225C77.9599 173.666 73.2601 175.595 68.3632 175.595H9.30991C4.16819 175.595 0 171.426 0 166.285V9.34629Z" />
+              <path class="egds-gem" d="M83.7223 94.3986C80.0865 90.7629 80.0865 84.8682 83.7223 81.2325L158.335 6.61951C161.971 2.98376 167.866 2.98377 171.501 6.61951L246.114 81.2325C249.75 84.8682 249.75 90.7629 246.114 94.3987L171.501 169.012C167.866 172.647 161.971 172.647 158.335 169.012L83.7223 94.3986Z" />
+            </g>
+            <text class="v-micro" x="416" y="38" text-anchor="end">Expedia Group design system</text>
 
             <rect class="ln" x="24" y="58" width="150" height="172" rx="12" />
             <rect class="fill-acc" x="40" y="76" width="84" height="26" rx="13" />
@@ -831,6 +840,15 @@ const beatsTotal = stops.length + 2;
             </g>
           )}
 
+          {/* The last stop: a photo, past the end of the lines ────────── */}
+          <g class="v" data-span={`${n('thanks') - 0.35},${n('thanks') + 0.1}`} transform="translate(6340 1075) rotate(3 220 205)">
+            <g class="pop" style="--at:.05;--span:.5">
+              <rect class="photo" width={BOX.w} height={BOX.h} rx="8" />
+              <image class="cover" href="/personal/beach.webp" x="16" y="16" width="408" height="306" preserveAspectRatio="xMidYMid slice" />
+              <text class="snap-note" x="220" y="372" text-anchor="middle">Thanks for following along</text>
+            </g>
+          </g>
+
           {/* Open source: CyclOps and AdoptAheadOS ──────────────────── */}
           <g class="v" {...drawing('open-source')}>
             <rect class="v-card" width={BOX.w} height={BOX.h} rx="18" />
@@ -1013,6 +1031,41 @@ const beatsTotal = stops.length + 2;
             <button class="tick" type="button" data-tick aria-label={`Go to ${stop.when}: ${stop.title}`} style={`--c:${stop.hue}`}><i></i></button>
           ))}
           <button class="tick" type="button" data-tick aria-label="Go to now"><i></i></button>
+          {/* A small figure that walks to the mark for the stop being read. */}
+          <span class="walker" data-walker aria-hidden="true">
+            <svg viewBox="0 0 64 52" width="64" height="52">
+              <g class="w-dog">
+                <path d="M44.5 39.5L42 35" stroke="#8b8f9c" stroke-width="2.2" stroke-linecap="round" />
+                <path class="w-paw-a" d="M46.5 43.5V50" stroke="#dcdde6" stroke-width="2.2" stroke-linecap="round" />
+                <path class="w-paw-b" d="M54.5 43.5V50" stroke="#dcdde6" stroke-width="2.2" stroke-linecap="round" />
+                <rect x="44" y="37.5" width="13" height="7.5" rx="3.7" fill="#8b8f9c" />
+                <circle cx="58" cy="36" r="4.2" fill="#8b8f9c" />
+                <path d="M55.6 32.6l1.2-3.4 2 3z" fill="#5d606c" />
+                <rect x="58" y="36.6" width="4.6" height="3.4" rx="1.7" fill="#eceef4" />
+                <circle cx="59.4" cy="35" r="0.8" fill="#1b1d2e" />
+              </g>
+              <path d="M34.5 33.5Q46 31 55.5 38" fill="none" stroke="#3b8ef0" stroke-width="1.2" />
+              <g class="w-leg-a">
+                <path d="M19.5 37L18 47.5" stroke="#3f5f9a" stroke-width="4.6" stroke-linecap="round" />
+                <rect x="15.5" y="46.5" width="7" height="3.6" rx="1.8" fill="#2bb3a3" />
+              </g>
+              <g class="w-leg-b">
+                <path d="M26 37L27.5 47.5" stroke="#3f5f9a" stroke-width="4.6" stroke-linecap="round" />
+                <rect x="25" y="46.5" width="7" height="3.6" rx="1.8" fill="#2bb3a3" />
+              </g>
+              <rect x="14" y="21.5" width="17.5" height="17" rx="6.5" fill="#6b7285" />
+              <path d="M28.5 27L34 33" stroke="#7b8296" stroke-width="4.2" stroke-linecap="round" />
+              <circle cx="34.5" cy="33.5" r="2.3" fill="#3b8ef0" />
+              <circle cx="21.5" cy="4.6" r="4" fill="#2b2233" />
+              <circle cx="22" cy="13" r="8.6" fill="#2b2233" />
+              <circle cx="23" cy="14.6" r="6.8" fill="#c68e6a" />
+              <path d="M15.2 13.5a8 8 0 0 1 15.4-2.4c-4.6-2.2-10.6-1.6-15.4 2.4z" fill="#2b2233" />
+              <rect x="18.6" y="12.6" width="4.8" height="3.8" rx="1.6" fill="#1b1d2e" />
+              <rect x="24.8" y="12.6" width="4.8" height="3.8" rx="1.6" fill="#1b1d2e" />
+              <path d="M23.4 13.8h1.4" stroke="#1b1d2e" stroke-width="1" />
+              <path d="M21.4 18.6q2.4 1.8 4.8 0" fill="none" stroke="#7a3f2c" stroke-width="1.1" stroke-linecap="round" />
+            </svg>
+          </span>
         </div>
       </div>
       <a class="journey-skip" href="#work">Skip to the work <span aria-hidden="true">↓</span></a>
@@ -1471,6 +1524,22 @@ const beatsTotal = stops.length + 2;
 
   .cover {
     clip-path: inset(0 round 3px);
+  }
+
+  .egds-logo path {
+    fill: var(--fg);
+  }
+
+  .egds-logo .egds-gem {
+    fill: #bb8eff;
+    fill-opacity: 0.64;
+  }
+
+  .snap-note {
+    font-family: var(--font-display);
+    font-style: italic;
+    font-size: 26px;
+    fill: #2a2d42;
   }
 
   /* Labels wait for their drawing rather than sitting on an empty card. */
@@ -1933,6 +2002,75 @@ const beatsTotal = stops.length + 2;
 
   .journey-ticks {
     display: flex;
+    position: relative;
+  }
+
+  /* The figure stands on the marks, at the one for the stop being read. */
+  .walker {
+    position: absolute;
+    bottom: 58%;
+    left: calc(var(--walk, 0) * 100%);
+    width: clamp(2.3rem, 4.2vw, 3.6rem);
+    translate: -34% 0;
+    pointer-events: none;
+  }
+
+  .walker svg {
+    display: block;
+    width: 100%;
+    height: auto;
+    overflow: visible;
+  }
+
+  .walker.is-back svg {
+    transform: scaleX(-1);
+  }
+
+  .w-leg-a,
+  .w-leg-b {
+    transform-box: fill-box;
+    transform-origin: 50% 0%;
+  }
+
+  .w-paw-a,
+  .w-paw-b {
+    transform-box: fill-box;
+    transform-origin: 50% 0%;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .walker.is-walking .w-leg-a,
+    .walker.is-walking .w-paw-b {
+      animation: w-step 0.36s ease-in-out infinite alternate;
+    }
+
+    .walker.is-walking .w-leg-b,
+    .walker.is-walking .w-paw-a {
+      animation: w-step 0.36s ease-in-out infinite alternate-reverse;
+    }
+
+    .walker.is-walking svg {
+      animation: w-bob 0.18s ease-in-out infinite alternate;
+    }
+  }
+
+  @keyframes w-step {
+    from {
+      rotate: -18deg;
+    }
+    to {
+      rotate: 18deg;
+    }
+  }
+
+  @keyframes w-bob {
+    to {
+      translate: 0 -1.5px;
+    }
+  }
+
+  :global(.no-js) .walker {
+    display: none;
   }
 
   .tick {

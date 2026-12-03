@@ -161,7 +161,8 @@ export const journey: {
     | 'pipeline'
     | 'branch'
     | 'writing'
-    | 'open-source';
+    | 'open-source'
+    | 'thanks';
   mark: string;
   when: string;
   where: string;
@@ -258,6 +259,15 @@ export const journey: {
     where: 'Open source',
     title: 'CyclOps and AdoptAheadOS',
     text: '[CyclOps](https://tarshadesouza.github.io/cyclops/) reads a failing CI build, explains it in plain language, and fixes it with a coding agent that loops until the build is green. [AdoptAheadOS](https://tarshadesouza.github.io/AdoptAheadOS/) watches Apple’s developer news for SDK deadlines and scans a Swift codebase in CI to flag what will break.',
+  },
+  {
+    // No marker on a line: the camera rests on a photo past the end of them.
+    art: 'thanks',
+    mark: '',
+    when: 'Off the clock',
+    where: 'Thanks',
+    title: 'Thanks for following the journey this far',
+    text: 'Me and my dog, away from the keyboard.',
   },
 ];
 
