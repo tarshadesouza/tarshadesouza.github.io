@@ -287,6 +287,10 @@ export const projectsIntro = '';
  *
  * `blurb` is your voice: why the project exists and what it demonstrates.
  * Add `stack: [...]` only to add things GitHub can't see (Postgres, Redis, …).
+ *
+ * `proof` is the project seen working: its own screenshots, and a recording
+ * where there is one. The files live in public/projects/ and come from the
+ * project's repo or its site. A project without any simply has no `proof`.
  */
 export const projects = [
   {
@@ -298,6 +302,41 @@ export const projects = [
     links: [
       { label: 'Live docs', href: 'https://tarshadesouza.github.io/cyclops/' },
     ],
+    proof: {
+      icon: '/projects/cyclops-icon.webp',
+      steps: [
+        {
+          label: 'Analysis',
+          caption: 'CyclOps comments on the pull request with the root cause, a confidence score and a suggested fix.',
+          src: '/projects/cyclops-1-analysis.webp',
+          width: 1400,
+          height: 1003,
+          alt: 'A CyclOps comment on a pull request: one issue found, 95% confidence, the root cause, the affected files and a box to tick to let CyclOps fix it.',
+        },
+        {
+          label: 'Fix',
+          caption: 'Tick the box and the agent starts work on the branch.',
+          src: '/projects/cyclops-2-on-it.webp',
+          width: 1400,
+          height: 337,
+          alt: 'A CyclOps comment saying it is starting the fix agent and will keep going until CI is green, up to two attempts.',
+        },
+        {
+          label: 'Green',
+          caption: 'The agent commits the fix and CI passes.',
+          src: '/projects/cyclops-3-green.webp',
+          width: 1400,
+          height: 379,
+          alt: 'A CyclOps comment saying it fixed the build and CI is green after one of two attempts, above the automated fix commit.',
+        },
+      ],
+      video: {
+        label: 'Recording',
+        caption: 'The whole run, start to finish.',
+        src: '/projects/cyclops-demo.mp4',
+        poster: '/projects/cyclops-demo-poster.webp',
+      },
+    },
   },
   {
     repo: 'tarshadesouza/AdoptAheadOS',
@@ -306,6 +345,26 @@ export const projects = [
       'Adoption work is the first thing a roadmap pushes down, so teams find out they’re behind when Apple’s cut-off is already close. This monitors Apple Developer News, turns SDK requirements and API deprecations into structured rules, and scans a Swift codebase in CI to flag the files affected — while there’s still time to do something about it.',
     stack: [],
     links: [],
+    proof: {
+      steps: [
+        {
+          label: 'Site',
+          caption: 'The project site.',
+          src: '/projects/adoptahead-1-site.webp',
+          width: 1040,
+          height: 600,
+          alt: 'The AdoptAheadOS site: Adopt ahead of the deadline. Know which Swift files break before Apple’s next SDK requirement or API deprecation.',
+        },
+        {
+          label: 'Example',
+          caption: 'A rule for the iOS 16 NavigationView deprecation, flagged in a real SwiftUI app.',
+          src: '/projects/adoptahead-2-example.webp',
+          width: 1040,
+          height: 580,
+          alt: 'An example from the AdoptAheadOS site: a NavigationView call in a Swift file flagged and replaced with NavigationStack.',
+        },
+      ],
+    },
   },
   {
     repo: 'tarshadesouza/SmartMealPlanner',

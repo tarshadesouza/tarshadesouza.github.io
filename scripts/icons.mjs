@@ -19,7 +19,7 @@ import sharp from 'sharp';
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 
 /** Matches the tile colour in favicon.svg. */
-const BACKGROUND = { r: 0x0e, g: 0x10, b: 0x15, alpha: 1 };
+const BACKGROUND = { r: 0x0b, g: 0x0f, b: 0x1e, alpha: 1 };
 
 const OUTPUTS = [
   { file: 'public/apple-touch-icon.png', size: 180 },

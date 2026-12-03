@@ -11,12 +11,29 @@ import InternalWork from './InternalWork.astro';
 import { projects, projectsIntro, intro } from '../data/profile';
 import { github, isTodo, relativeTime, stackFor, inlineLinks } from '../lib/content';
 
+/** One tab of a project's proof: a screenshot, or a recording with a poster. */
+type Tab = {
+  label: string;
+  caption: string;
+  src: string;
+  alt?: string;
+  width?: number;
+  height?: number;
+  poster?: string;
+};
+
 const entries = projects
   .map((project) => {
     const data = github.repos[project.repo];
+    const proof = 'proof' in project ? project.proof : undefined;
     return {
       ...project,
       data,
+      icon: proof && 'icon' in proof ? proof.icon : undefined,
+      /** The screenshots, then the recording when there is one. */
+      proof: proof && {
+        tabs: [...proof.steps, ...('video' in proof ? [proof.video] : [])] as Tab[],
+      },
       /** Fall back to the repo's own homepage, so a live URL is never missed. */
       links:
         project.links?.length
@@ -49,10 +66,11 @@ const entries = projects
   </div>
 
   <div class="cards" data-stagger="110">
-    {entries.map(({ data, blurb, stack, links }) => (
+    {entries.map(({ data, blurb, stack, links, proof, icon }) => (
       <article class="card" data-reveal>
         <div class="card-head">
           <h3 class="card-title">
+            {icon && <img class="card-icon" src={icon} width="160" height="160" alt="" />}
             <a href={data!.url} target="_blank" rel="noopener">{data!.name}</a>
           </h3>
           <div class="card-links">
@@ -74,6 +92,33 @@ const entries = projects
           <p class="card-blurb">{blurb}</p>
         )}
 
+        {proof && (
+          <div class="proof" data-proof>
+            <div class="proof-tabs" role="tablist" aria-label={`${data!.name} seen working`}>
+              {proof.tabs.map((tab, i) => (
+                <button class:list={['proof-tab', i === 0 && 'is-on']} role="tab" type="button" aria-selected={i === 0 ? 'true' : 'false'} data-proof-tab={i}>
+                  <span class="proof-n">{i + 1}</span>
+                  {tab.label}
+                </button>
+              ))}
+            </div>
+            {proof.tabs.map((tab, i) => (
+              <figure class:list={['proof-panel', i === 0 && 'is-on']} role="tabpanel" data-proof-panel={i}>
+                {tab.poster ? (
+                  <video class="proof-media" controls muted playsinline preload="none" poster={tab.poster}>
+                    <source src={tab.src} type="video/mp4" />
+                  </video>
+                ) : (
+                  <button class="proof-media" type="button" data-lightbox={tab.src} aria-label={`View larger: ${tab.alt}`}>
+                    <img src={tab.src} width={tab.width} height={tab.height} alt={tab.alt} loading="lazy" decoding="async" />
+                  </button>
+                )}
+                <figcaption>{tab.caption}</figcaption>
+              </figure>
+            ))}
+          </div>
+        )}
+
         <div class="card-meta">
           {data!.stars > 0 && <span>★ {data!.stars}</span>}
           {data!.forks > 0 && <span>⑂ {data!.forks}</span>}
@@ -89,7 +134,152 @@ const entries = projects
   </div>
 </Section>
 
+<script>
+  // The "seen working" tabs on a project card: one panel shows at a time.
+  document.querySelectorAll<HTMLElement>('[data-proof]').forEach((proof) => {
+    const tabs = Array.from(proof.querySelectorAll<HTMLButtonElement>('[data-proof-tab]'));
+    const panels = Array.from(proof.querySelectorAll<HTMLElement>('[data-proof-panel]'));
+    const show = (index: number) => {
+      tabs.forEach((tab, i) => {
+        tab.classList.toggle('is-on', i === index);
+        tab.setAttribute('aria-selected', String(i === index));
+      });
+      panels.forEach((panel, i) => {
+        panel.classList.toggle('is-on', i === index);
+        // A recording stops when its panel is put away.
+        if (i !== index) panel.querySelector('video')?.pause();
+      });
+    };
+    tabs.forEach((tab, i) => {
+      tab.addEventListener('click', () => show(i));
+      tab.addEventListener('keydown', (event) => {
+        const step = event.key === 'ArrowRight' ? 1 : event.key === 'ArrowLeft' ? -1 : 0;
+        if (!step) return;
+        const next = (i + step + tabs.length) % tabs.length;
+        show(next);
+        tabs[next].focus();
+      });
+    });
+  });
+</script>
+
 <style>
+  .card-icon {
+    display: inline-block;
+    width: 1.1em;
+    height: 1.1em;
+    margin-right: 0.35em;
+    border-radius: 24%;
+    vertical-align: -0.16em;
+  }
+
+  .proof {
+    position: relative;
+    margin-top: 1.5rem;
+    max-width: 46rem;
+  }
+
+  .proof-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+    margin-bottom: 0.7rem;
+  }
+
+  .proof-tab {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.35rem 0.8rem 0.35rem 0.4rem;
+    border-radius: 999px;
+    border: 1px solid var(--hairline-strong);
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    letter-spacing: 0.06em;
+    color: var(--fg-muted);
+    transition: color 0.3s var(--ease-out), border-color 0.3s var(--ease-out), background-color 0.3s var(--ease-out);
+  }
+
+  .proof-n {
+    display: grid;
+    place-items: center;
+    width: 1.5rem;
+    height: 1.5rem;
+    border-radius: 50%;
+    background: color-mix(in oklab, var(--c) 20%, transparent);
+    color: color-mix(in oklab, var(--c) 80%, var(--fg));
+  }
+
+  .proof-tab:hover {
+    color: var(--fg);
+    border-color: color-mix(in oklab, var(--c) 60%, transparent);
+  }
+
+  .proof-tab.is-on {
+    color: var(--fg);
+    border-color: var(--c);
+    background: color-mix(in oklab, var(--c) 16%, transparent);
+  }
+
+  .proof-tab.is-on .proof-n {
+    background: var(--c);
+    color: var(--on-accent);
+  }
+
+  .proof-panel {
+    display: none;
+    margin: 0;
+  }
+
+  .proof-panel.is-on,
+  :global(.no-js) .proof-panel {
+    display: block;
+  }
+
+  :global(.no-js) .proof-tabs {
+    display: none;
+  }
+
+  :global(.no-js) .proof-panel + .proof-panel {
+    margin-top: 1rem;
+  }
+
+  /* One fixed frame, so the card does not jump as the pictures change. */
+  .proof-media {
+    display: grid;
+    place-items: center;
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    padding: 0;
+    overflow: hidden;
+    border-radius: 10px;
+    border: 1px solid var(--hairline-strong);
+    background: #0d1117;
+    cursor: zoom-in;
+  }
+
+  video.proof-media {
+    cursor: auto;
+    object-fit: contain;
+  }
+
+  .proof-media img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    transition: scale 0.6s var(--ease-out);
+  }
+
+  .proof-media:hover img {
+    scale: 1.03;
+  }
+
+  .proof-panel figcaption {
+    margin-top: 0.6rem;
+    font-size: var(--step--1);
+    color: var(--fg-muted);
+  }
+
   .lede {
     font-size: var(--step-1);
     color: var(--fg-muted);
