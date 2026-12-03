@@ -14,7 +14,7 @@
  *  - Nothing is computed in the scroll handler; it only asks for a frame.
  */
 
-type Key = { x: number; y: number; z: number; ax: number; ay: number };
+type Key = { x: number; y: number; z: number; ax: number; ay: number; far?: boolean };
 
 const clamp = (v: number, lo = 0, hi = 1) => Math.min(hi, Math.max(lo, v));
 const smooth = (v: number) => v * v * (3 - 2 * v);
@@ -51,8 +51,8 @@ export function initJourney() {
   });
 
   const draws = Array.from(root.querySelectorAll<SVGPathElement>('[data-draw]')).map((el) => {
-    const [from, to] = (el.dataset.draw ?? '0,1').split(',').map(Number);
-    return { el, from, to, shown: -1 };
+    const [from, to, eased] = (el.dataset.draw ?? '0,1').split(',').map(Number);
+    return { el, from, to, eased: Boolean(eased), shown: -1 };
   });
 
   const commits = Array.from(root.querySelectorAll<SVGGElement>('[data-commit]')).map((el) => ({
@@ -92,6 +92,7 @@ export function initJourney() {
 
     const overview: Key = wide
       ? {
+          far: true,
           x: ovX,
           y: ovY,
           z: Math.min((width * 0.5) / ovW, (height * 0.72) / ovH),
@@ -99,6 +100,7 @@ export function initJourney() {
           ay: height * 0.53,
         }
       : {
+          far: true,
           x: ovX,
           y: ovY,
           z: Math.min((width * 0.92) / ovW, (height * 0.2) / ovH),
@@ -112,9 +114,16 @@ export function initJourney() {
     const ax = wide ? width * 0.7 : width * 0.5;
     const ay = wide ? height * 0.52 : nav + height * 0.235;
 
-    keys = beats.map((_, i) => {
+    keys = beats.map((beat, i) => {
       const station = stations.find((s) => s.index === i);
-      return station ? { x: station.fx, y: station.fy, z: zoom, ax, ay } : overview;
+      if (station) return { x: station.fx, y: station.fy, z: zoom, ax, ay };
+      // A caption with no drawing can still say where the camera should rest:
+      // a point on the graph and how close to stand.
+      if (beat.dataset.cam) {
+        const [x, y, closeness] = beat.dataset.cam.split(',').map(Number);
+        return { x, y, z: zoom * closeness, ax, ay };
+      }
+      return overview;
     });
 
     top = root.getBoundingClientRect().top + window.scrollY;
@@ -136,9 +145,14 @@ export function initJourney() {
     const e = smooth(clamp((f - HOLD) / (1 - HOLD)));
 
     let z = a.z * Math.pow(b.z / a.z, e);
-    // Travelling between two close-ups, pull back a little so the line the
-    // camera is following stays in view.
-    if (Math.abs(a.z - b.z) < 0.001 && a !== b) z *= 1 - 0.2 * Math.sin(Math.PI * e);
+    // Travelling between two close-ups, pull back so the line the camera is
+    // following stays in view: a little for the next stop along, a lot for a
+    // trip across the whole graph.
+    if (!a.far && !b.far && a !== b) {
+      const distance = Math.hypot(b.x - a.x, b.y - a.y);
+      const pull = clamp((distance / 5200) * 0.76, 0.2, 0.76);
+      z *= 1 - pull * Math.sin(Math.PI * e);
+    }
 
     const x = a.x + (b.x - a.x) * e;
     const y = a.y + (b.y - a.y) * e;
@@ -155,6 +169,9 @@ export function initJourney() {
     world.style.setProperty('--inv', (1 / z).toFixed(3));
     world.style.setProperty('--dk', Math.max(1, 0.34 / z).toFixed(3));
     root.classList.toggle('is-far', z < 0.42);
+    // The caption's backing is only dropped for the map views.
+    const map = a.far && b.far ? 1 : a.far ? 1 - e : b.far ? e : 0;
+    root.style.setProperty('--scrim', (1 - map).toFixed(3));
     root.classList.toggle('is-now', p >= last - 0.15);
 
     // The opening view shows every drawing finished, as a map of what's ahead;
@@ -197,7 +214,8 @@ export function initJourney() {
     }
 
     for (const draw of draws) {
-      const shown = Math.round(clamp((p - draw.from) / (draw.to - draw.from)) * 1000) / 1000;
+      const linear = clamp((p - draw.from) / (draw.to - draw.from));
+      const shown = Math.round((draw.eased ? smooth(linear) : linear) * 1000) / 1000;
       if (shown === draw.shown) continue;
       draw.shown = shown;
       draw.el.style.strokeDashoffset = String(1 - shown);

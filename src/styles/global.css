@@ -41,6 +41,7 @@
   --hue-violet: #a990ff;
   --hue-cyan: #3fd9e6;
   --hue-green: #6fe39a;
+  --hue-pink: #ff7ac8;
 
   /* Type ------------------------------------------------------------------ */
   --font-display: 'Instrument Serif', 'Iowan Old Style', 'Palatino Linotype',
@@ -87,6 +88,7 @@
   --hue-violet: #6a48e6;
   --hue-cyan: #0a8ea3;
   --hue-green: #17935a;
+  --hue-pink: #d42f8e;
 }
 
 /* ============================================================================

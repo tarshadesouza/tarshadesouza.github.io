@@ -23,7 +23,7 @@ const AI = 1060;
 const ML = 620;
 const OSS = 1940;
 /** Where every line that is still running ends. */
-const NOW = 5560;
+const NOW = 6220;
 
 /** Each drawing is this size, and sits above its stop (or below, for `below`). */
 const BOX = { w: 440, h: 410 };
@@ -31,15 +31,18 @@ const BOX = { w: 440, h: 410 };
 type Art = (typeof journey)[number]['art'];
 
 /** Where each stop sits on the graph, and the colour its drawing uses. */
-const place: Record<Art, { x: number; y: number; hue: string; below?: boolean }> = {
+const place: Record<Art, { x: number; y: number; hue: string; below?: boolean; camera?: string }> = {
   freelance: { x: 400, y: MAIN, hue: 'var(--hue-amber)' },
   assistant: { x: 1060, y: MAIN, hue: 'var(--accent)' },
   'design-system': { x: 1720, y: MAIN, hue: 'var(--hue-blue)' },
   teaching: { x: 2380, y: MAIN, hue: 'var(--hue-amber)' },
   'app-intents': { x: 3040, y: MAIN, hue: 'var(--accent)' },
-  agents: { x: 3700, y: AI, hue: 'var(--hue-violet)' },
-  pipeline: { x: 4360, y: ML, hue: 'var(--hue-cyan)' },
-  'open-source': { x: 5020, y: OSS, hue: 'var(--hue-green)', below: true },
+  xray: { x: 3700, y: MAIN, hue: 'var(--hue-pink)' },
+  agents: { x: 4360, y: AI, hue: 'var(--hue-violet)' },
+  pipeline: { x: 5020, y: ML, hue: 'var(--hue-cyan)' },
+  /** Not a stop with a drawing: where the camera rests to show the fork. */
+  branch: { x: 0, y: 0, hue: 'var(--hue-green)', camera: '600,1730,0.78' },
+  'open-source': { x: 5680, y: OSS, hue: 'var(--hue-green)', below: true },
 };
 
 const stops = journey.map((stop, i) => {
@@ -57,7 +60,12 @@ const stops = journey.map((stop, i) => {
   };
 });
 
+/** The stops that have a marker and a drawing. */
+const drawn = stops.filter((stop) => !stop.camera);
+
 const stopOf = (art: Art) => stops.find((s) => s.art === art)!;
+/** A stop's number in the journey, for timing what draws when. */
+const n = (art: Art) => stopOf(art).index;
 const finale = stops.length + 1;
 
 /** Everything a drawing's group needs: its stop, camera target, place, colour. */
@@ -81,34 +89,39 @@ const VIOLET = 'var(--hue-violet)';
 const CYAN = 'var(--hue-cyan)';
 const GREEN = 'var(--hue-green)';
 
+/** The main line, stop to stop: each stretch draws on the way to its stop. */
+const mainStops: Art[] = ['freelance', 'assistant', 'design-system', 'teaching', 'app-intents', 'xray'];
+const mainLine = mainStops.map((art, i) => ({
+  d: `M${i === 0 ? 140 : stopOf(mainStops[i - 1]).x} ${MAIN}H${stopOf(art).x}`,
+  draw: [n(art) - 0.5, n(art)],
+  hue: CORAL,
+}));
+
 /**
  * Every piece of line, with its colour and the stretch of the journey over
  * which it draws (in stops: 0.5 → 1 is the trip from the opening view to the
- * first stop).
+ * first stop). A third value of 1 eases the drawing the way the camera eases,
+ * for a line the camera follows.
  */
 const lines = [
-  { d: `M140 ${MAIN}H400`, draw: [0.5, 1], hue: CORAL },
-  { d: `M400 ${MAIN}H1060`, draw: [1.5, 2], hue: CORAL },
-  { d: `M1060 ${MAIN}H1720`, draw: [2.5, 3], hue: CORAL },
-  { d: `M1720 ${MAIN}H2380`, draw: [3.5, 4], hue: CORAL },
-  { d: `M2380 ${MAIN}H3040`, draw: [4.5, 5], hue: CORAL },
-  { d: `M3040 ${MAIN}H3220`, draw: [5.5, 5.62], hue: CORAL },
-  { d: `M3220 ${MAIN}${fork(3220, MAIN, AI)}H3700`, draw: [5.62, 6], hue: VIOLET },
-  { d: `M3700 ${AI}H3880`, draw: [6.5, 6.62], hue: VIOLET },
-  { d: `M3880 ${AI}${fork(3880, AI, ML)}H4360`, draw: [6.62, 7], hue: CYAN },
-  { d: `M3220 ${MAIN}H${NOW}`, draw: [6.5, finale + 0.15], hue: CORAL },
-  { d: `M4360 ${ML}H4790`, draw: [7.45, 7.75], hue: CYAN },
+  ...mainLine,
+  { d: `M3700 ${MAIN}H3880`, draw: [n('agents') - 0.5, n('agents') - 0.38], hue: CORAL },
+  { d: `M3880 ${MAIN}${fork(3880, MAIN, AI)}H4360`, draw: [n('agents') - 0.38, n('agents')], hue: VIOLET },
+  { d: `M4360 ${AI}H4540`, draw: [n('pipeline') - 0.5, n('pipeline') - 0.38], hue: VIOLET },
+  { d: `M4540 ${AI}${fork(4540, AI, ML)}H5020`, draw: [n('pipeline') - 0.38, n('pipeline')], hue: CYAN },
+  { d: `M3880 ${MAIN}H${NOW}`, draw: [n('pipeline') - 0.5, finale + 0.15], hue: CORAL },
+  { d: `M5020 ${ML}H5450`, draw: [n('pipeline') + 0.45, n('pipeline') + 0.75], hue: CYAN },
   // Open source leaves the line at the indie dev stop and runs alongside it.
-  { d: `M400 ${MAIN}${fork(400, MAIN, OSS)}H4540`, draw: [1.5, 7.5], hue: GREEN },
-  { d: `M4540 ${OSS}H5020`, draw: [7.5, 8], hue: GREEN },
-  { d: `M3880 ${AI}H${NOW}`, draw: [finale - 0.45, finale + 0.15], hue: VIOLET },
-  { d: `M5020 ${OSS}H${NOW}`, draw: [finale - 0.45, finale + 0.15], hue: GREEN },
+  { d: `M400 ${MAIN}${fork(400, MAIN, OSS)}`, draw: [n('branch') - 0.35, n('branch')], hue: GREEN },
+  { d: `M660 ${OSS}H5680`, draw: [n('open-source') - 0.5, n('open-source'), 1], hue: GREEN },
+  { d: `M4540 ${AI}H${NOW}`, draw: [finale - 0.45, finale + 0.15], hue: VIOLET },
+  { d: `M5680 ${OSS}H${NOW}`, draw: [finale - 0.45, finale + 0.15], hue: GREEN },
 ];
 
 const laneLabels = [
-  { x: 3260, y: MAIN + 46, text: 'ios & design systems', hue: CORAL },
-  { x: 3450, y: AI - 26, text: 'ai engineering', hue: VIOLET },
-  { x: 4110, y: ML - 26, text: 'ml engineering', hue: CYAN },
+  { x: 3920, y: MAIN + 46, text: 'ios & design systems', hue: CORAL },
+  { x: 4110, y: AI - 26, text: 'ai engineering', hue: VIOLET },
+  { x: 4770, y: ML - 26, text: 'ml engineering', hue: CYAN },
   { x: 700, y: OSS - 26, text: 'open source', hue: GREEN },
 ];
 
@@ -119,7 +132,7 @@ const nowArrows = [
 ];
 
 /** The whole graph, for the opening and closing views: centre, then size. */
-const overview = [2890, 1290, 5700, 2420];
+const overview = [3220, 1290, 6360, 2420];
 
 /* ── Pieces of the drawings that are easier to compute than to type ──────── */
 
@@ -151,12 +164,35 @@ const PLANE = 'M18 0L6-3-2-16h-5l4 13-10 1-4-6h-3l2 8-2 8h3l4-6 10 1-4 13h5L6 3z
 const SPARK = 'M0-9l2.5 6.5L9 0 2.5 2.5 0 9-2.5 2.5-9 0l6.5-2.5z';
 const CLOUD = 'M0 0h34a9 9 0 0 0 1-18 13 13 0 0 0-24-4A11 11 0 0 0 0 0z';
 
-/** Expedia: one tile per brand, 23 of them. */
+/**
+ * Expedia: one tile per brand, 23 of them. A tile shows the brand's own site
+ * icon where there is one in public/journey/brands/; the rest stay plain.
+ * To add one, drop a square PNG in that folder and list its name here.
+ */
 const BRANDS = 23;
+const brandLogos = [
+  'expedia',
+  'hotels-com',
+  'vrbo',
+  'travelocity',
+  'orbitz',
+  'cheaptickets',
+  'ebookers',
+  'wotif',
+  'hotwire',
+  'carrentals',
+  'lastminute-au',
+  'mrjet',
+  'stayz',
+  'bookabach',
+  'abritel',
+];
+const TILE = 34;
 const brandTiles = Array.from({ length: BRANDS }, (_, i) => ({
-  x: 240 + (i % 6) * 33,
-  y: 56 + Math.floor(i / 6) * 33,
+  x: 244 + (i % 5) * (TILE + 4),
+  y: 50 + Math.floor(i / 5) * (TILE + 4),
   at: 0.12 + (i / BRANDS) * 0.5,
+  logo: brandLogos[i],
 }));
 
 /** App Intents: 25 September to 7 October 2024 is 13 days. */
@@ -196,6 +232,7 @@ const beatsTotal = stops.length + 2;
         <defs>
           <clipPath id="clip-intents"><rect x="24" y="26" width="392" height="164" rx="14" /></clipPath>
           <clipPath id="clip-photo-a"><rect x="32" y="62" width="116" height="134" rx="3" /></clipPath>
+          <clipPath id="clip-xray"><rect x="36" y="22" width="182" height="368" rx="22" /></clipPath>
           <clipPath id="clip-photo-b"><rect x="194" y="72" width="214" height="126" rx="3" /></clipPath>
         </defs>
         <g data-world>
@@ -222,11 +259,11 @@ const beatsTotal = stops.length + 2;
             {nowArrows.map((arrow) => (
               <path class="now-arrow" d={`M${NOW - 22} ${arrow.y - 13}L${NOW} ${arrow.y}L${NOW - 22} ${arrow.y + 13}`} style={`--c:${arrow.hue}`} />
             ))}
-            <circle class="now-end" cx="4790" cy={ML} r="9" />
+            <circle class="now-end" cx="5450" cy={ML} r="9" />
           </g>
 
           {/* ── The stops ─────────────────────────────────────────────── */}
-          {stops.map((stop) => (
+          {drawn.map((stop) => (
             <g class="commit" data-commit={stop.index} transform={`translate(${stop.x} ${stop.y})`} style={`--c:${stop.hue}`}>
               <path class="commit-stem" d={stop.below ? 'M0 16V60' : 'M0 -16V-60'} />
               <g class="commit-dot">
@@ -412,22 +449,31 @@ const beatsTotal = stops.length + 2;
             <rect class="bar" x="72" y="194" width="70" height="6" rx="3" />
             <rect class="bar" x="72" y="206" width="46" height="6" rx="3" />
 
-            {[72, 105, 138, 171].map((y, i) => (
-              <path class="ln acc thin draw" pathLength="1" d={`M174 144C206 144 206 ${y - 3} 238 ${y - 3}`} style={`--at:${(0.02 + i * 0.04).toFixed(2)}`} />
+            {[67, 105, 143, 181, 219].map((y, i) => (
+              <path class="ln acc thin draw" pathLength="1" d={`M174 144C208 144 208 ${y} 242 ${y}`} style={`--at:${(0.02 + i * 0.03).toFixed(2)}`} />
             ))}
             {brandTiles.map((tile) => (
               <g class="pop" style={`--at:${tile.at.toFixed(3)};--span:.1`}>
-                <rect class="tile" x={tile.x} y={tile.y} width="26" height="26" rx="6" />
-                <rect class="fill-acc" x={tile.x + 6} y={tile.y + 10.5} width="14" height="5" rx="2.5" />
+                {tile.logo ? (
+                  <>
+                    <rect class="tile logo" x={tile.x} y={tile.y} width={TILE} height={TILE} rx="8" />
+                    <image class="brand" href={`/journey/brands/${tile.logo}.png`} x={tile.x} y={tile.y} width={TILE} height={TILE} />
+                  </>
+                ) : (
+                  <>
+                    <rect class="tile" x={tile.x} y={tile.y} width={TILE} height={TILE} rx="8" />
+                    <rect class="fill-acc" x={tile.x + 9} y={tile.y + 14} width="16" height="6" rx="3" />
+                  </>
+                )}
               </g>
             ))}
-            <text class="v-num mid" x="240" y="228" data-counter={BRANDS} data-counter-station={stopOf('design-system').index}>{BRANDS}</text>
-            <text class="v-note" x="296" y="228">brands</text>
+            <text class="v-num small" x="244" y="268" data-counter={BRANDS} data-counter-station={stopOf('design-system').index}>{BRANDS}</text>
+            <text class="v-note" x="282" y="268">brands</text>
 
             <text class="v-note" x="24" y="274">iOS build time</text>
             {/* A stopwatch beside the bars. */}
-            <circle class="ln thin" cx="400" cy="270" r="11" />
-            <path class="ln thin" d="M400 259v-5M396 254h8M400 270l5-5" />
+            <circle class="ln thin" cx="178" cy="268" r="9" />
+            <path class="ln thin" d="M178 259v-4M175 255h6M178 268l4-4" />
             <rect class="track" x="24" y="288" width="392" height="16" rx="8" />
             <rect class="fill-acc shrink" x="24" y="316" width="392" height="16" rx="8" style="--at:.5;--span:.4" />
             <text class="v-num" x="24" y="388" data-counter="24" data-counter-station={stopOf('design-system').index} data-prefix="−" data-suffix="%">−24%</text>
@@ -444,7 +490,7 @@ const beatsTotal = stops.length + 2;
 
           {/* After Expedia: off the plane, onto a ferry, and on to the hotel.
               It plays while the camera travels to the next stop. */}
-          <g class="v trip" data-span="3.3,3.95" transform={`translate(1950 ${MAIN - 470})`} style="--c:var(--hue-blue)">
+          <g class="v trip" data-span={`${n('design-system') + 0.3},${n('design-system') + 0.95}`} transform={`translate(1950 ${MAIN - 470})`} style="--c:var(--hue-blue)">
             <path class="ln amber dashed fine draw" pathLength="1" d="M-6 58C28 62 46 104 46 156" style="--at:0;--span:.2" />
             {[0, 1, 2].map((row) => (
               <path
@@ -561,6 +607,69 @@ const beatsTotal = stops.length + 2;
             <path class="ln acc thin" d="M380 384v-14M380 378h34v6M414 378v-3a5 5 0 0 0-5-5h-15v8" />
             <path class="spark twinkle" d={SPARK} transform="translate(396 258)" />
             <path class="spark twinkle" d={SPARK} transform="translate(372 240) scale(.6)" style="animation-delay:.8s" />
+          </g>
+
+          {/* Xray: the real recording's still, with its component labels ─ */}
+          <g class="v" {...drawing('xray')}>
+            <rect class="v-card" width={BOX.w} height={BOX.h} rx="18" />
+            <g class="pop fade" style="--at:.02;--span:.2">
+              <image href="/journey/bex-xray.webp" x="36" y="22" width="182" height="368" preserveAspectRatio="xMidYMid slice" clip-path="url(#clip-xray)" />
+            </g>
+            <rect class="ln phone-frame" x="36" y="22" width="182" height="368" rx="22" />
+            {/* The scan line that sweeps down the screen. */}
+            <g clip-path="url(#clip-xray)">
+              <rect class="scan" x="36" y="22" width="182" height="46" />
+            </g>
+
+            <text class="v-tag" x="240" y="42">xray</text>
+            {/* A lens, for looking inside. */}
+            <circle class="ln acc thin" cx="398" cy="36" r="10" />
+            <path class="ln acc thin" d="M405 43l9 9" />
+
+            {/* The components it names in the recording. */}
+            <path class="ln acc thin draw" pathLength="1" d="M218 218h6c8 0 8-110 16-110" style="--at:.2" />
+            <g class="pop" style="--at:.3">
+              <rect class="chip" x="240" y="94" width="184" height="28" rx="14" />
+              <text class="v-micro chip-text" x="332" y="112" text-anchor="middle">TravelGuideRecommendation</text>
+            </g>
+            <path class="ln acc thin draw" pathLength="1" d="M218 330h6c8 0 8-176 16-176" style="--at:.36" />
+            <g class="pop" style="--at:.46">
+              <rect class="chip" x="240" y="140" width="112" height="28" rx="14" />
+              <text class="v-micro chip-text" x="296" y="158" text-anchor="middle">ChatbotButton</text>
+            </g>
+
+            {/* From a component to the team that owns it. */}
+            <path class="ln thin draw" pathLength="1" d="M296 168C296 200 330 196 330 226" style="--at:.55" />
+            <path class="ln thin draw" pathLength="1" d="M384 122C384 170 330 180 330 226" style="--at:.58" />
+            <g class="pop" style="--at:.68">
+              <rect class="node" x="262" y="226" width="136" height="76" rx="12" />
+              <circle class="ln thin" cx="312" cy="252" r="8" />
+              <path class="ln thin" d="M298 280a14 14 0 0 1 28 0" />
+              <circle class="ln acc thin" cx="348" cy="252" r="8" />
+              <path class="ln acc thin" d="M334 280a14 14 0 0 1 28 0" />
+            </g>
+            <text class="v-note pop fade" x="330" y="324" text-anchor="middle" style="--at:.7">the right team</text>
+            <g class="pop" style="--at:.86">
+              <circle class="ok-fill" cx="398" cy="226" r="14" />
+              <path class="ln on-ok" d={TICK} transform="translate(398 227)" />
+            </g>
+            {['designers', 'PMs', 'engineers'].map((who, i) => (
+              <g class="pop" style={`--at:${(0.76 + i * 0.06).toFixed(2)}`}>
+                <rect class="chip" x={[240, 316, 356][i]} y="352" width={[70, 34, 68][i]} height="24" rx="12" />
+                <text class="v-micro chip-text" x={[275, 333, 390][i]} y="368" text-anchor="middle">{who}</text>
+              </g>
+            ))}
+            <path class="spark twinkle" d={SPARK} transform="translate(420 200) scale(.6)" />
+          </g>
+
+          {/* Where open source leaves the main line: evenings, own time. */}
+          <g class="v" data-span={`${n('branch') - 0.3},${n('branch') + 0.2}`} transform={`translate(760 ${MAIN + 120})`} style="--c:var(--hue-green)">
+            <g class="pop" style="--at:.2">
+              <path class="moon" d="M26 0a26 26 0 1 0 18 44A21 21 0 0 1 26 0z" />
+            </g>
+            <path class="spark twinkle" d={SPARK} transform="translate(70 4) scale(.7)" />
+            <path class="spark twinkle" d={SPARK} transform="translate(96 40) scale(.5)" style="animation-delay:.6s" />
+            <path class="spark twinkle" d={SPARK} transform="translate(-22 52) scale(.45)" style="animation-delay:1.2s" />
           </g>
 
           {/* AI engineering: agents, a verification loop, a human check ─ */}
@@ -797,7 +906,7 @@ const beatsTotal = stops.length + 2;
       </div>
 
       {stops.map((stop) => (
-        <article class="beat" data-beat data-when={stop.when} data-hue={stop.hue} style={`--c:${stop.hue}`}>
+        <article class="beat" data-beat data-when={stop.when} data-hue={stop.hue} data-cam={stop.camera} style={`--c:${stop.hue}`}>
           <p class="beat-meta">
             <span class="beat-when">{stop.when}</span>
             <span>{stop.where}</span>
@@ -885,7 +994,7 @@ const beatsTotal = stops.length + 2;
     transition: --c-now 0.9s var(--ease-out);
     position: relative;
     /* One screen to rest on, then most of a screen of scrolling per stop. */
-    height: calc(100svh + var(--stops) * 72vh);
+    height: calc(100svh + var(--stops) * 64vh);
   }
 
   :global(:root[data-theme='light']) .journey {
@@ -945,8 +1054,10 @@ const beatsTotal = stops.length + 2;
     transition: opacity 0.5s var(--ease-out);
   }
 
-  .journey.is-far .journey-scrim {
-    opacity: 0;
+  /* Fades out for the opening and closing views, where the graph sits
+     clear of the caption. */
+  .journey-scrim {
+    opacity: var(--scrim, 1);
   }
 
   @media (min-width: 900px) {
@@ -1297,6 +1408,18 @@ const beatsTotal = stops.length + 2;
     font-size: 44px;
   }
 
+  .v-num.small {
+    font-size: 32px;
+  }
+
+  .tile.logo {
+    fill: #fff;
+  }
+
+  .brand {
+    clip-path: inset(0 round 8px);
+  }
+
   /* Labels wait for their drawing rather than sitting on an empty card. */
   .v-note,
   .v-label,
@@ -1399,8 +1522,40 @@ const beatsTotal = stops.length + 2;
     transform: translate(calc(46px + var(--k) * 104px), 190px);
   }
 
-  .hull {
+  .hull,
+  .moon {
     fill: var(--c);
+  }
+
+  .phone-frame {
+    stroke: var(--fg);
+    stroke-width: 2.5;
+  }
+
+  /* The Xray scan: a band of light that runs down the phone. */
+  .scan {
+    fill: color-mix(in oklab, var(--c) 55%, transparent);
+    opacity: 0;
+    mask-image: linear-gradient(180deg, transparent, #000);
+  }
+
+  .v.is-on .scan {
+    animation: scan 3.2s var(--ease-in-out) infinite;
+  }
+
+  @keyframes scan {
+    0% {
+      translate: 0 -46px;
+      opacity: 0;
+    }
+    15%,
+    85% {
+      opacity: 0.8;
+    }
+    100% {
+      translate: 0 368px;
+      opacity: 0;
+    }
   }
 
   .cabin {
@@ -1770,7 +1925,7 @@ const beatsTotal = stops.length + 2;
     }
 
     .tick i {
-      width: 0.8rem;
+      width: 0.6rem;
     }
   }
 

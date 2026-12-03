@@ -156,8 +156,10 @@ export const journey: {
     | 'design-system'
     | 'teaching'
     | 'app-intents'
+    | 'xray'
     | 'agents'
     | 'pipeline'
+    | 'branch'
     | 'open-source';
   mark: string;
   when: string;
@@ -206,6 +208,14 @@ export const journey: {
     text: 'Built in a five-day hackathon and taken to production. 130,000+ events between 25 September and 7 October 2024, 120,000 of them from the lodging intent. Still shipping in the Expedia app.',
   },
   {
+    art: 'xray',
+    mark: 'Xray',
+    when: 'Expedia Group',
+    where: 'Developer tooling',
+    title: 'EGDS Xray',
+    text: 'I built EGDS Xray to help designers, PMs and engineers identify components inside the app and route issues to the right team. The recording is in the CV below.',
+  },
+  {
     art: 'agents',
     mark: '2024',
     when: '2024 — Present',
@@ -220,6 +230,16 @@ export const journey: {
     where: 'ML engineering',
     title: 'Six months on the marketing ML team',
     text: 'Moved a production PySpark circuit breaker from hardcoded brand logic to a config-driven market registry. New markets onboard through a YAML change with zero code changes, and a skewed day or a late backfill raises an alert.',
+  },
+  {
+    // No drawing of its own: the camera goes back to the first stop to show
+    // where the open source line leaves the main one.
+    art: 'branch',
+    mark: '',
+    when: 'Alongside',
+    where: 'Open source',
+    title: 'Open source, in my own time',
+    text: 'A second line that starts at the indie work and runs alongside the day job.',
   },
   {
     art: 'open-source',
