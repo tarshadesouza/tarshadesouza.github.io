@@ -1239,7 +1239,6 @@ p {
 .talk {
   padding: clamp(1.3rem, 3vw, 2rem);
   border-bottom: 1px solid var(--hairline);
-  border-left: 3px solid var(--c);
   margin-top: 1.25rem;
 }
 
@@ -1262,7 +1261,6 @@ p {
   padding: clamp(1.5rem, 4vw, 2.75rem);
   border-radius: 14px;
   border: 1px solid var(--hairline);
-  border-left: 3px solid var(--hue-pink);
   background:
     radial-gradient(70% 120% at 100% 0%, color-mix(in oklab, var(--hue-violet) 16%, transparent), transparent 70%),
     radial-gradient(60% 100% at 0% 100%, color-mix(in oklab, var(--hue-pink) 14%, transparent), transparent 70%),
@@ -1282,8 +1280,7 @@ p {
 #cv .track {
   padding: 1.1rem 1.2rem 1.3rem;
   border-radius: 14px;
-  border: 1px solid var(--hairline);
-  border-left: 3px solid var(--t);
+  border: 1px solid color-mix(in oklab, var(--t) 30%, var(--hairline));
   background:
     radial-gradient(50% 80% at 0% 0%, color-mix(in oklab, var(--t) 11%, transparent), transparent 70%),
     var(--bg-raised);
