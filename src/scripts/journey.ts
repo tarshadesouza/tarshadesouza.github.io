@@ -1,0 +1,263 @@
+/**
+ * The scroll-through journey at the top of the page.
+ *
+ * One number drives everything: how far the reader has scrolled through the
+ * section, expressed in stops (0 = the opening view, 1 = the first stop …).
+ * From it come the camera position over the branch graph, how much of each
+ * line is drawn, how far each drawing has played, and which caption shows.
+ *
+ * Rules it follows, the same as motion.ts:
+ *  - Without this script every caption is still on the page in order (see the
+ *    `.no-js` rules in Journey.astro).
+ *  - With reduced motion the camera cuts from stop to stop instead of
+ *    travelling, and each drawing is shown finished.
+ *  - Nothing is computed in the scroll handler; it only asks for a frame.
+ */
+
+type Key = { x: number; y: number; z: number; ax: number; ay: number };
+
+const clamp = (v: number, lo = 0, hi = 1) => Math.min(hi, Math.max(lo, v));
+const smooth = (v: number) => v * v * (3 - 2 * v);
+
+/** Share of each stop spent holding still before the camera moves on. */
+const HOLD = 0.5;
+/** Point within a stop at which the caption hands over to the next one. */
+const HANDOVER = 0.72;
+
+export function initJourney() {
+  const root = document.querySelector<HTMLElement>('[data-journey]');
+  const pin = root?.querySelector<HTMLElement>('.journey-pin');
+  const world = root?.querySelector<SVGGElement>('[data-world]');
+  if (!root || !pin || !world) return;
+
+  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
+
+  const beats = Array.from(root.querySelectorAll<HTMLElement>('[data-beat]'));
+  const count = beats.length;
+  const last = count - 1;
+
+  const stations = Array.from(root.querySelectorAll<SVGGElement>('[data-station]')).map((el) => ({
+    el,
+    index: Number(el.dataset.station),
+    fx: Number(el.dataset.fx),
+    fy: Number(el.dataset.fy),
+    u: -1,
+  }));
+
+  const draws = Array.from(root.querySelectorAll<SVGPathElement>('[data-draw]')).map((el) => {
+    const [from, to] = (el.dataset.draw ?? '0,1').split(',').map(Number);
+    return { el, from, to, shown: -1 };
+  });
+
+  const commits = Array.from(root.querySelectorAll<SVGGElement>('[data-commit]')).map((el) => ({
+    el,
+    index: Number(el.dataset.commit),
+  }));
+
+  const counters = Array.from(root.querySelectorAll<SVGTextElement>('[data-counter]')).map((el) => ({
+    el,
+    station: Number(el.dataset.counterStation),
+    target: Number(el.dataset.counter),
+    prefix: el.dataset.prefix ?? '',
+    suffix: el.dataset.suffix ?? '',
+    shown: '',
+  }));
+
+  const ticks = Array.from(root.querySelectorAll<HTMLButtonElement>('[data-tick]'));
+  const label = root.querySelector<HTMLElement>('[data-journey-label]');
+
+  const [ovX, ovY, ovW, ovH] = (root.dataset.overview ?? '0,0,1,1').split(',').map(Number);
+  const [frameW, frameH] = (root.dataset.frame ?? '500,540').split(',').map(Number);
+
+  let keys: Key[] = [];
+  let top = 0;
+  let range = 1;
+  let target = 0;
+  let current = 0;
+  let active = -1;
+  let running = false;
+
+  /** Where the camera rests for each stop, for the current window size. */
+  const layout = () => {
+    const width = pin.clientWidth;
+    const height = pin.clientHeight;
+    const wide = width >= 900;
+    const nav = 72;
+
+    const overview: Key = wide
+      ? {
+          x: ovX,
+          y: ovY,
+          z: Math.min((width * 0.5) / ovW, (height * 0.72) / ovH),
+          ax: width * 0.72,
+          ay: height * 0.53,
+        }
+      : {
+          x: ovX,
+          y: ovY,
+          z: Math.min((width * 0.92) / ovW, (height * 0.2) / ovH),
+          ax: width * 0.5,
+          ay: nav + height * 0.12,
+        };
+
+    const zoom = wide
+      ? Math.min((height * 0.74) / frameH, (width * 0.46) / frameW)
+      : Math.min((height * 0.45) / frameH, (width * 0.92) / frameW);
+    const ax = wide ? width * 0.7 : width * 0.5;
+    const ay = wide ? height * 0.52 : nav + height * 0.235;
+
+    keys = beats.map((_, i) => {
+      const station = stations.find((s) => s.index === i);
+      return station ? { x: station.fx, y: station.fy, z: zoom, ax, ay } : overview;
+    });
+
+    top = root.getBoundingClientRect().top + window.scrollY;
+    range = Math.max(1, root.offsetHeight - height);
+  };
+
+  const readScroll = () => clamp((window.scrollY - top) / range) * count;
+
+  const activeAt = (p: number) => {
+    const i = Math.min(last, Math.floor(p));
+    return p - i < HANDOVER ? i : Math.min(last, i + 1);
+  };
+
+  const render = (p: number) => {
+    const i = Math.min(last, Math.floor(p));
+    const f = clamp(p - i);
+    const a = keys[i];
+    const b = keys[Math.min(last, i + 1)];
+    const e = smooth(clamp((f - HOLD) / (1 - HOLD)));
+
+    let z = a.z * Math.pow(b.z / a.z, e);
+    // Travelling between two close-ups, pull back a little so the line the
+    // camera is following stays in view.
+    if (Math.abs(a.z - b.z) < 0.001 && a !== b) z *= 1 - 0.2 * Math.sin(Math.PI * e);
+
+    const x = a.x + (b.x - a.x) * e;
+    const y = a.y + (b.y - a.y) * e;
+    const ax = a.ax + (b.ax - a.ax) * e;
+    const ay = a.ay + (b.ay - a.ay) * e;
+
+    world.setAttribute(
+      'transform',
+      `translate(${(ax - z * x).toFixed(2)} ${(ay - z * y).toFixed(2)}) scale(${z.toFixed(4)})`,
+    );
+    // Lines and stop markers keep a readable size however far out the camera is.
+    world.style.setProperty('--inv', (1 / z).toFixed(3));
+    world.style.setProperty('--dk', Math.max(1, 0.34 / z).toFixed(3));
+    root.classList.toggle('is-far', z < 0.42);
+    root.classList.toggle('is-now', p >= last - 0.15);
+
+    // The opening view shows every drawing finished, as a map of what's ahead;
+    // they clear as the reader sets off and replay on arrival.
+    const preview = 1 - clamp((p - 0.3) / 0.3);
+    const finale = clamp((p - (last - 0.4)) / 0.4);
+
+    for (const station of stations) {
+      // Reduced motion: a drawing is either not reached yet or shown finished.
+      const arrival = reduced.matches
+        ? Number(p >= station.index)
+        : clamp((p - (station.index - 0.15)) / 0.4);
+      const u = Math.max(arrival, preview, finale);
+      const rounded = Math.round(u * 500) / 500;
+      if (rounded !== station.u) {
+        station.u = rounded;
+        station.el.style.setProperty('--u', String(rounded));
+      }
+      station.el.classList.toggle('is-on', p >= station.index - 0.3 || finale > 0);
+    }
+
+    for (const counter of counters) {
+      const station = stations.find((s) => s.index === counter.station);
+      const value = Math.round(counter.target * smooth(clamp((station?.u ?? 1) / 0.8)));
+      const text = `${counter.prefix}${value.toLocaleString('en-GB')}${counter.suffix}`;
+      if (text !== counter.shown) {
+        counter.shown = text;
+        counter.el.textContent = text;
+      }
+    }
+
+    for (const draw of draws) {
+      const shown = Math.round(clamp((p - draw.from) / (draw.to - draw.from)) * 1000) / 1000;
+      if (shown === draw.shown) continue;
+      draw.shown = shown;
+      draw.el.style.strokeDashoffset = String(1 - shown);
+      draw.el.style.visibility = shown > 0 ? 'visible' : 'hidden';
+    }
+
+    for (const commit of commits) {
+      commit.el.classList.toggle('is-on', p >= commit.index - 0.02);
+    }
+
+    const next = activeAt(p);
+    if (next !== active) {
+      active = next;
+      beats.forEach((beat, index) => beat.classList.toggle('is-on', index === active));
+      ticks.forEach((tick, index) => {
+        tick.classList.toggle('is-current', index === active);
+        tick.classList.toggle('is-done', index < active);
+        if (index === active) tick.setAttribute('aria-current', 'step');
+        else tick.removeAttribute('aria-current');
+      });
+      if (label) label.textContent = beats[active].dataset.when ?? '';
+    }
+  };
+
+  const frame = () => {
+    // Reduced motion: no travel, the camera rests on whichever stop is active.
+    const goal = reduced.matches ? activeAt(target) : target;
+    const gap = goal - current;
+
+    if (reduced.matches || Math.abs(gap) < 0.0008) current = goal;
+    else current += gap * 0.2;
+
+    render(current);
+
+    if (current === goal) {
+      running = false;
+      return;
+    }
+    requestAnimationFrame(frame);
+  };
+
+  const request = () => {
+    target = readScroll();
+    if (running) return;
+    running = true;
+    requestAnimationFrame(frame);
+  };
+
+  const scrollToBeat = (index: number) => {
+    window.scrollTo({
+      top: top + (range * (index + 0.25)) / count,
+      behavior: reduced.matches ? 'auto' : 'smooth',
+    });
+  };
+
+  ticks.forEach((tick, index) => tick.addEventListener('click', () => scrollToBeat(index)));
+
+  // A caption that isn't showing is still in the reading order. If the
+  // keyboard lands on a link inside one, bring that stop into view.
+  beats.forEach((beat, index) => {
+    beat.addEventListener('focusin', () => {
+      if (index !== active) scrollToBeat(index);
+    });
+  });
+
+  const relayout = () => {
+    layout();
+    target = readScroll();
+    current = reduced.matches ? activeAt(target) : target;
+    render(current);
+  };
+
+  window.addEventListener('scroll', request, { passive: true });
+  window.addEventListener('resize', relayout, { passive: true });
+  window.addEventListener('load', relayout);
+  document.fonts?.ready.then(relayout);
+  reduced.addEventListener('change', relayout);
+
+  relayout();
+  root.classList.add('is-ready');
+}
