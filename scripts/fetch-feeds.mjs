@@ -24,10 +24,12 @@ import { readFile, writeFile, mkdir } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import sharp from 'sharp';
 import { parseFeed } from './lib/rss.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const OUT_DIR = resolve(ROOT, 'src/data/generated');
+const POSTS_DIR = resolve(ROOT, 'public/posts');
 
 /* Read the handful of values we need out of profile.ts without a TS runtime. */
 const profileSource = await readFile(resolve(ROOT, 'src/data/profile.ts'), 'utf8');
@@ -336,7 +338,37 @@ async function fetchMedium() {
   });
   if (!res.ok) throw new Error(`Medium feed → ${res.status}`);
 
-  return parseFeed(await res.text(), MAX_POSTS);
+  const posts = parseFeed(await res.text(), MAX_POSTS);
+  return Promise.all(posts.map(async ({ image, ...post }) => ({ ...post, cover: await saveCover(post.url, image) })));
+}
+
+/**
+ * Saves a post's header image into public/posts/ so the page serves it itself.
+ * A post whose picture can't be fetched gets no cover and the card draws a
+ * plain panel instead. Files are committed, so a build where Medium is
+ * unreachable still has the pictures the saved feed points at.
+ */
+async function saveCover(postUrl, image) {
+  const id = postUrl.match(/-([0-9a-f]{8,})$/)?.[1];
+  if (!id || !image) return null;
+
+  const path = `/posts/${id}.webp`;
+  const file = resolve(POSTS_DIR, `${id}.webp`);
+  if (existsSync(file)) return path;
+
+  try {
+    const res = await fetch(image);
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    await mkdir(POSTS_DIR, { recursive: true });
+    await sharp(Buffer.from(await res.arrayBuffer()))
+      .resize({ width: 960, withoutEnlargement: true })
+      .webp({ quality: 78 })
+      .toFile(file);
+    return path;
+  } catch (error) {
+    console.warn(`  ! cover for ${id}: ${error.message}`);
+    return null;
+  }
 }
 
 /* ── Write, keeping the last good copy on failure ────────────────────────── */

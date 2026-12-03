@@ -79,6 +79,8 @@ export interface Post {
   excerpt: string;
   tags: string[];
   readingMinutes: number;
+  /** Site path of the saved header image, or null when the post has none. */
+  cover?: string | null;
 }
 
 export const github = githubData as unknown as {

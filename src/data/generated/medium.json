@@ -10,7 +10,8 @@
       "developer-tools",
       "ai-agent"
     ],
-    "readingMinutes": 3
+    "readingMinutes": 3,
+    "cover": "/posts/9dc009b69e6b.webp"
   },
   {
     "title": "My month and a half AI detox",
@@ -20,7 +21,8 @@
     "tags": [
       "ai"
     ],
-    "readingMinutes": 2
+    "readingMinutes": 2,
+    "cover": "/posts/db4ae4d9ed0a.webp"
   },
   {
     "title": "After Years as a Software Engineer, Here’s How I’d Break Into Tech in 2026",
@@ -33,7 +35,8 @@
       "job-interview",
       "software-engineering"
     ],
-    "readingMinutes": 4
+    "readingMinutes": 4,
+    "cover": "/posts/e106ab818613.webp"
   },
   {
     "title": "You Can Hack Netflix, But Is It Worth the $187 Price Tag?",
@@ -46,7 +49,8 @@
       "netflix",
       "netflix-password-sharing"
     ],
-    "readingMinutes": 6
+    "readingMinutes": 6,
+    "cover": "/posts/7719b0c22f55.webp"
   },
   {
     "title": "The Viral Cryptocurrency (And its not Doge Coin)",
@@ -59,7 +63,8 @@
       "viral",
       "cryptocurrency-news"
     ],
-    "readingMinutes": 3
+    "readingMinutes": 3,
+    "cover": "/posts/60e28ea393f0.webp"
   },
   {
     "title": "My Failed Attempt At Becoming A NFT Artist",
@@ -71,6 +76,7 @@
       "tech",
       "cryptocurrency"
     ],
-    "readingMinutes": 4
+    "readingMinutes": 4,
+    "cover": "/posts/986b21c6c5ef.webp"
   }
 ]

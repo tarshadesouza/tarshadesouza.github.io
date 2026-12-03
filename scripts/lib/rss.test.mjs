@@ -8,7 +8,15 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { parseFeed, stripTags, tagText } from './rss.mjs';
+import { firstImage, parseFeed, stripTags, tagText } from './rss.mjs';
+
+test('firstImage takes the header picture and skips the tracking pixel', () => {
+  assert.equal(
+    firstImage('<img src="https://medium.com/_/stat?event=x" /><img alt="" src="https://cdn/a.png" />'),
+    'https://cdn/a.png',
+  );
+  assert.equal(firstImage('<p>No pictures.</p>'), null);
+});
 
 const FEED = `<?xml version="1.0" encoding="UTF-8"?>
 <rss version="2.0" xmlns:content="http://purl.org/rss/1.0/modules/content/">

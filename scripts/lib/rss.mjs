@@ -28,13 +28,25 @@ export function tagText(xml, tag) {
   return match[1].replace(/^<!\[CDATA\[/, '').replace(/\]\]>$/, '').trim();
 }
 
+/**
+ * The first picture in a post body, which on Medium is the header image.
+ * Medium also appends a 1px tracking image; that one is skipped.
+ */
+export function firstImage(html) {
+  for (const match of html.matchAll(/<img\b[^>]*\bsrc="([^"]+)"/gi)) {
+    if (!match[1].includes('/_/stat')) return match[1];
+  }
+  return null;
+}
+
 const EXCERPT_LENGTH = 190;
 
 export function parseFeed(xml, limit = 6) {
   const items = [...xml.matchAll(/<item>([\s\S]*?)<\/item>/g)].map((m) => m[1]);
 
   return items.slice(0, limit).map((item) => {
-    const body = stripTags(tagText(item, 'content:encoded'));
+    const html = tagText(item, 'content:encoded');
+    const body = stripTags(html);
     const words = body ? body.split(' ').length : 0;
     const published = new Date(tagText(item, 'pubDate'));
 
@@ -49,6 +61,7 @@ export function parseFeed(xml, limit = 6) {
         .filter(Boolean)
         .slice(0, 4),
       readingMinutes: Math.max(1, Math.round(words / 220)),
+      image: firstImage(html),
     };
   });
 }
